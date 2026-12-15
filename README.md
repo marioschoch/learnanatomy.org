@@ -86,9 +86,25 @@ Useful URL flags: `?data=mock` (small mock scene), `?testHooks=1` (exposes `wind
 
 Live: <https://learnanatomy.org> (custom domain of the Pages project; also <https://open-anatomy-atlas.pages.dev>)
 
+Every push deploys automatically ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)): a push to `main`
+goes to production, a push to any other branch to a preview at `https://<branch>.open-anatomy-atlas.pages.dev`. The
+workflow runs lint, the unit tests and the build, then `wrangler pages deploy`. It needs two repository secrets:
+`CLOUDFLARE_API_TOKEN` (permission *Account → Cloudflare Pages → Edit*) and `CLOUDFLARE_ACCOUNT_ID`.
+
+The generated assets (`public/models/`, `public/thumbs/`) are not in git, because rebuilding them needs Blender and
+a GPU. The workflow downloads them from the GitHub Release named in `.assets-version`. After you regenerate them,
+publish a new release and commit the new `.assets-version`:
+
 ```bash
-npm run assets:build          # public/models/ must exist; it is copied into dist/
+npm run assets:build          # public/models/
 npm run seo:thumbs            # page images + social cards → public/thumbs/ (GPU, ~35 min; only missing ones)
+scripts/assets-release.sh     # uploads both as a GitHub Release, updates .assets-version (needs gh)
+git commit -m "chore: new assets" .assets-version && git push
+```
+
+To deploy by hand instead:
+
+```bash
 npm run build                 # app + ~6 000 static structure pages, sitemap.xml, 404.html
 npx wrangler login            # once per machine
 npx wrangler pages deploy dist --project-name open-anatomy-atlas --branch main

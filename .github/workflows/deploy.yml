@@ -1,0 +1,59 @@
+# Builds the site and deploys it to Cloudflare Pages (project open-anatomy-atlas).
+#   push to main          -> production, https://learnanatomy.org
+#   push to another branch -> preview, https://<branch>.open-anatomy-atlas.pages.dev
+#
+# The generated assets (public/models/, public/thumbs/) are not in git: they need Blender and a GPU to rebuild.
+# They come from the GitHub Release named in .assets-version (made by scripts/assets-release.sh).
+#
+# Repository secrets: CLOUDFLARE_API_TOKEN (permission "Cloudflare Pages: Edit") and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+# One deploy per branch at a time; a newer push replaces a deploy that has not finished.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    # Forks have neither the secrets nor the Pages project.
+    if: github.repository == 'marioschoch/learnanatomy.org'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download the generated assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(tr -d '[:space:]' < .assets-version)"
+          gh release download "$tag" --pattern site-assets.tar.gz --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/site-assets.tar.gz"
+          test -f public/models/manifest.json
+
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name open-anatomy-atlas --branch ${{ github.ref_name }} --commit-hash ${{ github.sha }}
