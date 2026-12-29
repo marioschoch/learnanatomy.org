@@ -22,8 +22,9 @@ Full attribution in [ATTRIBUTION.md](ATTRIBUTION.md).
 
 ## Features
 
+- male and female body, switched with one button; only the chosen one is loaded
 - 9 body systems as layers (skeleton, muscle attachments, joints, viscera, cardiovascular, lymphoid, nervous,
-  muscles, skin/regions) with visibility, opacity and X-ray; about 3 900 structures, 520 groups, 1 070 landmarks
+  muscles, skin/regions) with visibility, opacity and X-ray; about 4 000 structures, 520 groups, 1 070 landmarks
 - search across Latin, English and synonyms; structure tree; info panel with Wikipedia definitions (marked
   "unreviewed" until checked by a human)
 - isolate / isolate with context, sagittal / coronal / transverse cutting planes, exploded view, standard views

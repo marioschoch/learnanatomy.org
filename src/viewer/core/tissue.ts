@@ -22,7 +22,7 @@
 import { Color, SRGBColorSpace } from 'three';
 import type { HSL } from 'three';
 import type { Structure } from '@/contract';
-import { fragile, touchDevice } from './deviceGuard';
+import { fragile, limitedGpu } from './deviceGuard';
 
 export const TISSUE_LOOK = true;
 export const SURFACE_DETAIL = true;
@@ -37,7 +37,7 @@ export interface Look {
   bone: boolean;
   /** Stage 3: muscle fibres. */
   fibres: boolean;
-  /** Phones and tablets: baked fibres and fewer texture lookups. */
+  /** Phones, tablets and small built-in GPUs: baked fibres and fewer texture lookups. */
   lite: boolean;
 }
 
@@ -77,7 +77,7 @@ export function look(): Look {
     occlusion: stage >= 2,
     bone: stage >= 2 && textures,
     fibres: stage >= 3 && textures,
-    lite: param === 'lite' || (asked === null && touchDevice()),
+    lite: param === 'lite' || (asked === null && limitedGpu()),
   };
   return current;
 }

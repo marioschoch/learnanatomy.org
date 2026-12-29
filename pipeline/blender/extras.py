@@ -240,6 +240,40 @@ def nearest(tree, p):
     return np.array(h[0]), np.array(h[1])
 
 
+def skin():
+    """The body surface without hair, lashes and nails."""
+    if "skin" not in _cache:
+        reg = read_glb(os.path.join(RAW, "regions.glb"))
+        skip = ("hair", "eye", "nail", "perionyx")
+        _cache["skin"] = bvh(*merge([weld(g["pos"], g["idx"])[:2] for n, g in reg.items() if not any(k in n.lower() for k in skip)]))
+    return _cache["skin"]
+
+
+_cache = {}
+
+
+def tuck(p, depth=0.0015, spread=0.006):
+    """Head and neck: pulls whatever lies outside the skin (or less than `depth` below it) under it; the neighbourhood
+    moves along. Seen from the middle of the neck or head, the last surface a ray meets is the outside of the body."""
+    t, q = skin(), p.copy()
+    for _ in range(5):
+        c = np.stack([np.zeros(len(q)), q[:, 1], np.full(len(q), -0.015)], 1)
+        push = np.zeros_like(q)
+        for i, v in enumerate(q):
+            r = np.linalg.norm(v - c[i])
+            k = (v - c[i]) / max(r, 1e-9)
+            h = ray(t, c[i] + k * 0.3, -k, 0.3)
+            if h is not None:
+                push[i] = -k * max(0.0, r + depth - np.linalg.norm(h - c[i]))
+        bad = np.linalg.norm(push, axis=1) > 1e-5
+        if not bad.any():
+            break
+        w = np.exp(-((q[:, None] - q[bad][None]) ** 2).sum(2) / (2 * spread**2))
+        q += (w[..., None] * push[bad][None]).sum(1) / np.maximum(w.sum(1), 1e-9)[:, None] * w.max(1)[:, None]
+    log(f"tucked under the skin: moved by up to {np.linalg.norm(q - p, axis=1).max() * 1000:.1f} mm")
+    return q
+
+
 def at_height(pos, y, tol=0.004, sel=None):
     m = np.abs(pos[:, 1] - y) < tol
     if sel is not None:
@@ -305,7 +339,8 @@ def bodyparts():
                 p, f = merge([bp(x) for x in part[side]])
                 if part.get("decimate"):
                     p, f = decimate(p, f, part["decimate"])
-                geo[side] = (warp(p, s, d), f)
+                p = warp(p, s, d)
+                geo[side] = (tuck(p) if part.get("tuck") else p, f)
         if part.get("joins"):  # Z-Anatomy re-drew the bile duct: lead this duct from its upper end into it
             p = geo["files"][0]
             if part.get("from"):  # start at the upper end of an atlas structure instead (gallbladder neck)
@@ -527,6 +562,7 @@ def modelled():
         h = ray(skull, (x, y, -0.3), (0, 0, 1))
         pts.append((h if h is not None else np.array([x, y, pts[-1][2] + 0.004])) + [0, 0, -0.0045 if h is not None else 0])
     p, f = tube(pts, [0.0013] * 5 + [0.0011, 0.0009, 0.0007])
+    p = tuck(p)
     put_pair("Greater occipital nerve", "nervous", "Cervical nerves.g", "Nervus occipitalis major", nv, nk + hd, p, f,
              curve=True, definition="Medial branch of the posterior ramus of C2. It turns around the obliquus inferior capitis, "
              "pierces the semispinalis capitis and supplies the skin of the back of the head up to the vertex.")

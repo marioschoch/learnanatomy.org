@@ -113,9 +113,13 @@ loadEnv();
 const blender = findBlender();
 if (task.noBlend) {
   const script = resolve(root, task.script);
-  const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', script, '--', ...extra], {
-    stdio: 'inherit',
-  });
+  const r = spawnSync(
+    blender,
+    ['-b', '--factory-startup', '--python-exit-code', '1', '-P', script, '--', ...extra],
+    {
+      stdio: 'inherit',
+    },
+  );
   process.exit(r.status ?? 1);
 }
 const blend = findBlend();

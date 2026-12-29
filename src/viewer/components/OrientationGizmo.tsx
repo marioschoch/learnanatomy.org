@@ -100,12 +100,7 @@ export function OrientationGizmo({ bus }: { bus: ViewerBus }) {
         aria-label={strings.orientation}
         className="overflow-visible"
       >
-        <circle
-          cx={C}
-          cy={C}
-          r={R + 14}
-          className="fill-white/10 stroke-white/25"
-        />
+        <circle cx={C} cy={C} r={R + 14} className="fill-white/10 stroke-white/25" />
         {GIZMO_AXES.map((axis, i) => (
           <line
             key={`l-${axis.letter}`}

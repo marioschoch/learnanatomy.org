@@ -7,11 +7,11 @@ export interface Backdrop {
 
 /**
  * A deep slate stage in both themes: most of the body is pale (bone, ligaments, nerves, lungs, tendons, skin) and
- * disappears on a light ground. Measured as the OKLab distance between a layer's outline and the backdrop, bones went
- * from 0.08 on the former light grey to above 0.5. The light theme's stage is a little lighter and bluer, so the white
+ * disappears on a light ground (bone 1.2:1 on the former light grey, now above 7:1). The centre is no brighter than
+ * this because muscle is dark red. The light theme's stage is a little lighter and bluer, so the white
  * panels sit well on it.
  */
-export const BACKDROP_LIGHT: Backdrop = { inner: '#384552', mid: '#212a34', outer: '#131920' };
+export const BACKDROP_LIGHT: Backdrop = { inner: '#2c3742', mid: '#1b232c', outer: '#10151b' };
 export const BACKDROP_DARK: Backdrop = { inner: '#2b3038', mid: '#181b20', outer: '#0e1013' };
 
 export function backdropCss(b: Backdrop): string {

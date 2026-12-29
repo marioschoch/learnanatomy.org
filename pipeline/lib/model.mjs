@@ -196,7 +196,8 @@ export function buildModel({ scene, texts, config, nc, overrides, ta2 }) {
         !!o.defaultHidden ||
         (sysConfig.get(o.system)?.defaultHiddenCollections ?? []).some((c) =>
           (o.collections ?? []).includes(c),
-        ) || (sysConfig.get(o.system)?.defaultHiddenChildrenOf ?? []).includes(o.parent),
+        ) ||
+        (sysConfig.get(o.system)?.defaultHiddenChildrenOf ?? []).includes(o.parent),
       stem: baseId(kind, p.base, { side, sideFromSuffix: sideSource === 'suffix', patch: p.patch }),
     };
     structures.push(s);

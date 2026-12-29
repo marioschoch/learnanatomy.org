@@ -12,7 +12,7 @@ import { NeutralToneMapping } from 'three';
 import type { BodyId } from '@/contract';
 import { useAtlasStore } from '@/state';
 import { AtlasScene } from '../core/AtlasScene';
-import { fragile, touchDevice, watchPage } from '../core/deviceGuard';
+import { fragile, limitedGpu, watchPage } from '../core/deviceGuard';
 import { ViewerBus } from '../core/ViewerBus';
 import { CameraRig, DEFAULT_FOV } from './CameraRig';
 import { Labels } from './Labels';
@@ -35,7 +35,7 @@ const GL = {
   localClippingEnabled: true,
 } as const;
 /** Starting pixel ratio limit; AdaptiveResolution raises it to 2 when the device has headroom. */
-const dprLimit = (): [number, number] => [1, fragile() ? 1 : touchDevice() ? 1.5 : 2];
+const dprLimit = (): [number, number] => [1, fragile() ? 1 : limitedGpu() ? 1.5 : 2];
 const CAMERA = { fov: DEFAULT_FOV, near: 0.01, far: 100, position: [0, 1, 4] as [number, number, number] };
 
 class CanvasErrorBoundary extends Component<

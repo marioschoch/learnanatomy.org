@@ -259,7 +259,38 @@ def group(name, parent, system, objs):
     objs[name] = {"name": name, "type": "FONT", "system": system, "parent": parent, "collections": [], "regionCollections": [], "kind": "group"}
 
 
+def bladder():
+    """The male bladder reaches back to the rectum. In the female the uterus and the vagina lie between them, so its back
+    wall comes forward and it gets narrower; the ends of the ureters follow."""
+    g = X._glb["visceral"]["Urinary bladder"]
+    tree = X.bvh(*weld(g["pos"], g["idx"])[:2])
+    z = np.linspace(-0.2, 0.2, 2001)
+    slope = np.where(z < -0.06, 1.0, 0.33 + 0.67 * sstep(0.008, 0.034, z))
+    zs = np.concatenate([[0], np.cumsum((slope[1:] + slope[:-1]) / 2 * np.diff(z))])
+    zs += 0.05 - np.interp(0.05, z, zs)  # the front stays
+
+    def move(p):
+        q = p.copy()
+        q[:, 0] *= 0.86
+        q[:, 2] = np.interp(p[:, 2], z, zs)
+        return q
+
+    for n in ("Urinary bladder", "Ureter.l", "Ureter.r"):
+        g = X._glb["visceral"][n]
+        p = g["pos"].astype(np.float64)
+        if n != "Urinary bladder":
+            d = np.array([(tree.find_nearest(Vector(v), 0.06)[3] or 0.06) for v in p])
+            p = p + (move(p) - p) * (1 - sstep(0.003, 0.05, d))[:, None]
+        else:
+            p = move(p)
+        g["pos"] = p
+        g.pop("w", None)
+        wp, wf, inv = weld(p, g["idx"], eps=1e-6)
+        g["nrm"] = normals(wp, wf)[inv]
+
+
 def genitals(objs):
+    bladder()
     group("Female genital system.g", "Genital systems.g", "visceral", objs)
     group(INT, "Female genital system.g", "visceral", objs)
     group(EXT, "Female genital system.g", "visceral", objs)
@@ -353,7 +384,7 @@ def genitals(objs):
     cx = fit(hra("VH_F_Uterus.glb", "external_cervical_os")[0]).mean(0)
     vo = F(0, 0.770, 0.016)  # vaginal orifice
     uo = F(0, 0.783, 0.034)  # external urethral orifice
-    path = [cx + [0, 0.006, -0.004], cx + [0, -0.006, 0.0], (cx + vo) / 2 + [0, -0.001, -0.004], vo]
+    path = [cx + [0, 0.006, -0.004], cx + [0, -0.006, 0.0], (cx + vo) / 2 + [0, -0.001, -0.0095], vo]
     p, f = tube(path, [0.0135, 0.0165, 0.0145, 0.0105], 28, 0.42, [1, 0, 0], step=0.003)
     put("Vagina", "visceral", INT, None, "#d58c8c", PV, p, f)
     neck = bl[bl[:, 1] < bl[:, 1].min() + 0.004].mean(0)

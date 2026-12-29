@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T20:06:00.962Z",
+  "generatedAt": "2026-12-29T21:11:25.424Z",
   "systems": [
     "skeletal",
     "insertions",
@@ -11,7 +11,7 @@
     "muscular",
     "regions"
   ],
-  "appDataVersion": "681717386adb769f",
+  "appDataVersion": "37f0a75bfbe85184",
   "report": {
     "collisions": [
       {
@@ -391,9 +391,9 @@
     "ta2": {
       "nervous": {
         "structure": {
-          "match": 583,
+          "match": 599,
           "ambiguous": 0,
-          "none": 61,
+          "none": 67,
           "latinFilled": 2
         },
         "group": {
@@ -1970,6 +1970,36 @@
       },
       {
         "name": "Recurrent laryngeal nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Middle superior alveolar branch",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Posterior superior alveolar branches",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Inferior palpebral branches of infra-orbital nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "External nasal branches of infra-orbital nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Internal nasal branches of infra-orbital nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Superior labial branches of infra-orbital nerve",
         "source": "learnanatomy.org",
         "url": null
       },
@@ -5680,9 +5710,6 @@
         "name": "Greater palatine foramen"
       },
       {
-        "name": "Greater palatine nerve"
-      },
-      {
         "name": "Greater petrosal nerve"
       },
       {
@@ -6160,9 +6187,6 @@
       },
       {
         "name": "Lacrimal caruncle"
-      },
-      {
-        "name": "Lacrimal nerve"
       },
       {
         "name": "Lactiferous duct"
@@ -7971,9 +7995,6 @@
         "name": "Supratrochlear lymph nodes"
       },
       {
-        "name": "Supratrochlear nerve"
-      },
-      {
         "name": "Supravaginal portion of cervix"
       },
       {
@@ -8141,9 +8162,6 @@
       },
       {
         "name": "Tracheobronchial lymph nodes"
-      },
-      {
-        "name": "Transverse cervical nerve"
       },
       {
         "name": "Transverse folds of rectum"
@@ -8453,9 +8471,6 @@
         "name": "Zygomatic branches of the facial nerve"
       },
       {
-        "name": "Zygomatic nerve"
-      },
-      {
         "name": "Zygomatic process"
       },
       {
@@ -8579,7 +8594,7 @@
       "nervous": {
         "node": 282,
         "node-any-bsdf": 300,
-        "extras": 62
+        "extras": 84
       },
       "muscular": {
         "node-any-bsdf": 462,

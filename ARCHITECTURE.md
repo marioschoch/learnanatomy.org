@@ -237,6 +237,27 @@ review. `npm run review:definition` records reviews; `npm run assets:manifest` r
 `Fascia` collection) and `defaultHiddenChildrenOf` (children of the source object `Liver`: the 8 Couinaud
 segments, which repeat the liver's volume). The quiz never asks them.
 
+### 4.7 Additions to Z-Anatomy (`pipeline/blender/extras.py`, `npm run assets:extras`)
+
+Structures Z-Anatomy leaves out, merged into the export by the Node steps (`pipeline/lib/extras.mjs`):
+
+1. parts of BodyParts3D (the source body of Z-Anatomy; list, texts and anchors in `pipeline/config/extras.json`,
+   meshes in `data/raw/bodyparts3d/`), warped onto the atlas with about 100 structures both contain; `tuck` keeps a part
+   under the skin
+2. bowel segments Z-Anatomy names as one: jejunum / ileum, caecum, rectum, anal canal
+3. parts no open data set has, modelled on the atlas's own surfaces (thoracic duct, conducting system, tonsils, …)
+
+`attribution` names the source of each structure.
+
+### 4.8 Female body (`pipeline/blender/female.py`, `npm run assets:female`)
+
+Z-Anatomy has no female model. Every mesh and label of the male body goes through one smooth deformation to female
+proportions; male genital structures are removed; uterus, tubes, ovaries, vagina, their ligaments and vessels and the
+mammary glands come from the Human Reference Atlas (`data/raw/hra/`, CC BY 4.0), fitted by the pelvis; the rest is modelled.
+The bladder's back wall comes forward to make room. Output: `public/models/female/`, same layout as the male body.
+The app loads one body at a time (`store.setBody`): the old scene is disposed before the new geometry is fetched.
+`b=f` in the URL selects the female body.
+
 ---
 
 ## 5. Rendering (Agent B, `src/viewer/`)
@@ -261,7 +282,7 @@ segments, which repeat the liver's volume). The quiz never asks them.
   the tendon borders. A pale sheen towards the silhouette stands for the fascia. Detail fades out once its noise
   cells shrink below a few pixels (and its texture lookups are skipped); weak devices (deviceMemory < 4 or
   < 4 cores) get stages 1–2 without the textures.
-- **Phones and tablets** (`pointer: coarse`, `Look.lite`): the per-pixel fibre averaging is too heavy for phone GPUs.
+- **Phones, tablets and small built-in GPUs** (`limitedGpu()`: `pointer: coarse` or an Intel/software renderer, `Look.lite`): the per-pixel fibre averaging is too heavy for phone GPUs.
   `core/fibreStreaks.ts` computes the same streaks once per vertex at load (into `tissue` A, reserved in the files);
   bones skip the finest noise lookup, there is no rim light, the pixel ratio starts at 1.5 and the BVHs are only
   built when needed. **Never use `discard` in the tissue shaders:** it switches off hidden-surface removal on phone GPUs.

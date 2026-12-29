@@ -1,7 +1,7 @@
 /**
- * Keeps the 3D view alive on phones.
+ * Keeps the 3D view alive on phones and small laptops.
  *
- *  - touchDevice(): phones and tablets get the lighter shaders (tissue.ts Look.lite)
+ *  - limitedGpu(): phones, tablets and laptops with a small built-in GPU get the lighter shaders (tissue.ts Look.lite)
  *  - crash guard: a browser that kills the page while a model loads or is first drawn runs no code any more. So a
  *    mark is stored before that work and removed once it went well (or the user leaves). A mark that is still there
  *    on the next visit means the last one died: `fragile()` then turns the textures off and lowers the resolution
@@ -35,6 +35,38 @@ export function touchDevice(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * GPUs built into Intel processors (Arc cards are fine) and software renderers. The per-pixel fibres of the full look
+ * hung an Intel Iris Plus so long that macOS restarted the GPU and logged the user out.
+ */
+export function isSlowGpuName(name: string): boolean {
+  return (
+    /swiftshader|llvmpipe|software|basic render/i.test(name) ||
+    (/\bintel\b/i.test(name) && !/\barc\b/i.test(name))
+  );
+}
+
+let slow: boolean | null = null;
+
+function slowGpu(): boolean {
+  if (slow !== null) return slow;
+  slow = false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    if (gl) slow = isSlowGpuName(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    // no WebGL here: the viewer reports that itself
+  }
+  return slow;
+}
+
+/** Devices whose GPU cannot take the full tissue shaders. */
+export function limitedGpu(): boolean {
+  return touchDevice() || slowGpu();
 }
 
 let isFragile: boolean | null = null;

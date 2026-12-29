@@ -1,5 +1,5 @@
 {
-  "at": "2026-10-30T06:42:08.743Z",
+  "at": "2026-12-29T21:13:10.316Z",
   "systems": [
     "skeletal",
     "insertions",
@@ -14,137 +14,138 @@
   "ok": true,
   "errors": [],
   "warnings": [
-    "pair kidney-l / kidney-r: |x_l + x_r| = 0.0047 m",
-    "pair renal-pelvis-l / renal-pelvis-r: |x_l + x_r| = 0.0058 m",
-    "pair suprarenal-gland-l / suprarenal-gland-r: |x_l + x_r| = 0.0059 m",
-    "pair common-iliac-artery-l / common-iliac-artery-r: |x_l + x_r| = 0.0045 m",
-    "pair common-iliac-vein-l / common-iliac-vein-r: |x_l + x_r| = 0.0094 m",
-    "pair first-posterior-intercostal-artery-l / first-posterior-intercostal-artery-r: |x_l + x_r| = 0.0034 m",
-    "pair lumbar-arteries-l / lumbar-arteries-r: |x_l + x_r| = 0.0050 m",
-    "pair posterior-branch-of-renal-artery-l / posterior-branch-of-renal-artery-r: |x_l + x_r| = 0.0074 m",
-    "pair posterior-intercostal-arteries-l / posterior-intercostal-arteries-r: |x_l + x_r| = 0.0099 m",
-    "REVIEW pair vagus-nerve-x-l / vagus-nerve-x-r: |x_l + x_r| = 0.0355 m (open review item)",
-    "side: vagus-nerve-x-r is 'right' but its vertex centroid is at x = 0.0194 — open review item (overrides.json)"
+    "pair kidney-l / kidney-r: |x_l + x_r| = 0.0034 m",
+    "pair renal-pelvis-l / renal-pelvis-r: |x_l + x_r| = 0.0044 m",
+    "pair suprarenal-gland-l / suprarenal-gland-r: |x_l + x_r| = 0.0053 m",
+    "pair common-iliac-artery-l / common-iliac-artery-r: |x_l + x_r| = 0.0043 m",
+    "pair common-iliac-vein-l / common-iliac-vein-r: |x_l + x_r| = 0.0091 m",
+    "pair first-posterior-intercostal-artery-l / first-posterior-intercostal-artery-r: |x_l + x_r| = 0.0032 m",
+    "pair lumbar-arteries-l / lumbar-arteries-r: |x_l + x_r| = 0.0044 m",
+    "pair posterior-branch-of-renal-artery-l / posterior-branch-of-renal-artery-r: |x_l + x_r| = 0.0062 m",
+    "pair posterior-intercostal-arteries-l / posterior-intercostal-arteries-r: |x_l + x_r| = 0.0085 m",
+    "pair recurrent-laryngeal-nerve-l / recurrent-laryngeal-nerve-r: |x_l + x_r| = 0.0044 m",
+    "REVIEW pair vagus-nerve-x-l / vagus-nerve-x-r: |x_l + x_r| = 0.0293 m (open review item)",
+    "side: vagus-nerve-x-r is 'right' but its vertex centroid is at x = 0.0156 — open review item (overrides.json)"
   ],
   "orientation": [
     {
       "check": "Liver centroid on the patient's right (x < 0) [liver]",
       "ok": true,
-      "detail": "x = -0.0227"
+      "detail": "x = -0.0186"
     },
     {
       "check": "Stomach centroid on the patient's left (x > 0) [stomach]",
       "ok": true,
-      "detail": "x = 0.0435"
+      "detail": "x = 0.0362"
     },
     {
       "check": "Spleen centroid on the patient's left (x > 0) [spleen]",
       "ok": true,
-      "detail": "x = 0.0863"
+      "detail": "x = 0.0717"
     },
     {
       "check": "Left ventricle centroid on the patient's left (x > 0) [left-ventricle]",
       "ok": true,
-      "detail": "x = 0.0471"
+      "detail": "x = 0.0394"
     },
     {
       "check": "head above feet (frontal bone y > calcaneus y + 1 m)",
       "ok": true,
-      "detail": "frontal y = 1.634, calcaneus y = 0.044"
+      "detail": "frontal y = 1.528, calcaneus y = 0.041"
     },
     {
       "check": "face towards +Z (nasal bone z > occipital bone z)",
       "ok": true,
-      "detail": "nasal z = 0.089, occipital z = -0.053"
+      "detail": "nasal z = 0.083, occipital z = -0.050"
     },
     {
       "check": "feet near y = 0 (calcaneus bbox min y < 0.05)",
       "ok": true,
-      "detail": "min y = 0.0118"
+      "detail": "min y = 0.0111"
     },
     {
-      "check": "side of 3540 sided structures (vertex centroid, tolerance 0.002 m; strict for every published side, only open review items are warnings)",
+      "check": "side of 3691 sided structures (vertex centroid, tolerance 0.002 m; strict for every published side, only open review items are warnings)",
       "ok": true,
       "detail": "0 failures; 1 reported as warnings (vagus-nerve-x-r)"
     },
     {
       "check": "left/right pairs mirror (|x_l + x_r| ≤ 0.01 m; review items excluded)",
       "ok": true,
-      "detail": "worst posterior-intercostal-arteries-l/posterior-intercostal-arteries-r: 0.0099 m"
+      "detail": "worst common-iliac-vein-l/common-iliac-vein-r: 0.0091 m"
     },
     {
       "check": "triangle winding agrees with normals (≥ 50 % of surface per structure)",
       "ok": true,
-      "detail": "min 95.0 %, mean 100.0 %, 0 below 80 %"
+      "detail": "min 84.8 %, mean 100.0 %, 0 below 80 %"
     }
   ],
   "notes": [
-    "skeletal.glb: 277 nodes, 448,730 triangles, 2.28 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n,_TISSUE:VEC4:5121:n|mode=4|indexed=1",
-    "insertions.glb: 705 nodes, 289,986 triangles, 1.98 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "joints.glb: 413 nodes, 259,199 triangles, 1.67 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "visceral.glb: 119 nodes, 326,419 triangles, 1.40 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "cardiovascular.glb: 675 nodes, 811,402 triangles, 3.81 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "lymphoid.glb: 163 nodes, 106,120 triangles, 586.7 KiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "nervous.glb: 582 nodes, 853,509 triangles, 3.99 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "muscular.glb: 683 nodes, 2,059,543 triangles, 10.46 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n,_TISSUE:VEC4:5121:n|mode=4|indexed=1",
-    "regions.glb: 256 nodes, 124,302 triangles, 895.8 KiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
-    "open review item vagus-nerve-x-l: vertex centroid x = 0.0161 (patient's left)",
-    "open review item vagus-nerve-x-r: vertex centroid x = 0.0194 (patient's left)"
+    "skeletal.glb: 279 nodes, 426,745 triangles, 2.20 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n,_TISSUE:VEC4:5121:n|mode=4|indexed=1",
+    "insertions.glb: 705 nodes, 267,406 triangles, 1.90 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "joints.glb: 419 nodes, 258,975 triangles, 1.68 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "visceral.glb: 160 nodes, 427,545 triangles, 1.85 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "cardiovascular.glb: 682 nodes, 783,856 triangles, 3.73 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "lymphoid.glb: 170 nodes, 110,110 triangles, 625.5 KiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "nervous.glb: 666 nodes, 905,084 triangles, 4.29 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "muscular.glb: 705 nodes, 2,053,871 triangles, 10.47 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n,_TISSUE:VEC4:5121:n|mode=4|indexed=1",
+    "regions.glb: 260 nodes, 186,057 triangles, 1.12 MiB, layout NORMAL:VEC3:5120:n,POSITION:VEC3:5122:n|mode=4|indexed=1",
+    "open review item vagus-nerve-x-l: vertex centroid x = 0.0137 (patient's left)",
+    "open review item vagus-nerve-x-r: vertex centroid x = 0.0156 (patient's left)"
   ],
   "budget": {
-    "startupBytes": 2543893,
+    "startupBytes": 2460489,
     "startupSystems": [
       "skeletal"
     ],
     "ok": true,
-    "totalBytes": 41122745,
+    "totalBytes": 42349239,
     "files": 29
   },
   "stats": {
     "skeletal": {
-      "structures": 277,
-      "triangles": 448730,
-      "bytes": 2395924
+      "structures": 279,
+      "triangles": 426745,
+      "bytes": 2309336
     },
     "insertions": {
       "structures": 705,
-      "triangles": 289986,
-      "bytes": 2076620
+      "triangles": 267406,
+      "bytes": 1987708
     },
     "joints": {
-      "structures": 413,
-      "triangles": 259199,
-      "bytes": 1751624
+      "structures": 419,
+      "triangles": 258975,
+      "bytes": 1757592
     },
     "visceral": {
-      "structures": 119,
-      "triangles": 326419,
-      "bytes": 1467888
+      "structures": 160,
+      "triangles": 427545,
+      "bytes": 1939132
     },
     "cardiovascular": {
-      "structures": 675,
-      "triangles": 811402,
-      "bytes": 3996732
+      "structures": 682,
+      "triangles": 783856,
+      "bytes": 3907568
     },
     "lymphoid": {
-      "structures": 163,
-      "triangles": 106120,
-      "bytes": 600768
+      "structures": 170,
+      "triangles": 110110,
+      "bytes": 640512
     },
     "nervous": {
-      "structures": 582,
-      "triangles": 853509,
-      "bytes": 4183812
+      "structures": 666,
+      "triangles": 905084,
+      "bytes": 4500648
     },
     "muscular": {
-      "structures": 683,
-      "triangles": 2059543,
-      "bytes": 10967960
+      "structures": 705,
+      "triangles": 2053871,
+      "bytes": 10983348
     },
     "regions": {
-      "structures": 256,
-      "triangles": 124302,
-      "bytes": 917296
+      "structures": 260,
+      "triangles": 186057,
+      "bytes": 1178536
     }
   }
 }
