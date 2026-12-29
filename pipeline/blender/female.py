@@ -2,7 +2,8 @@
 
   1. every mesh and label anchor of the male export (with extras.py's additions) goes through one smooth space
      deformation to female proportions: height, shoulders, rib cage, pelvis, subpubic angle, limbs, neck, larynx, face;
-     the skin gets the subcutaneous fat of hips, thighs, buttocks and breasts on top of it
+     the skin gets the subcutaneous fat of hips, thighs, buttocks and breasts on top of it; the bones of the arms keep
+     their shape (class Arms)
   2. male genital structures are removed
   3. uterus, tubes, ovaries, vagina, their ligaments and vessels and the mammary glands come from the Human Reference
      Atlas (Visible Human Female, CC BY 4.0), fitted by the pelvis; vulva, urethra and ovarian vessels are modelled here
@@ -86,7 +87,7 @@ def breast(ax, y):
     return np.where(r2 < 1, np.clip(1 - r2, 0, 1) ** np.where(dy > 0, 1.55, 1.2), 0)
 
 
-def field(p, skin=False, cavity=False):
+def trunk_field(p, skin=False, cavity=False):
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     ax, sg = np.abs(x), np.sign(x)
     dx, dy, dz = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)  # dx: away from the midline
@@ -144,6 +145,149 @@ def field(p, skin=False, cavity=False):
         dy -= 0.006 * b
         dz += 0.047 * b
     return np.stack([sg * (ax + dx), y + dy, z + dz], 1) * K
+
+
+class Arms:
+    """The bones of the arm keep the shape they have in the male and only get smaller. The space deformation that widens
+    the hips would bend the forearm next to them, so humerus, forearm and hand move as one rigid piece, turned a little
+    outwards at the shoulder to clear the hips; scapula and clavicle are each fitted to their place in the narrower
+    shoulder. Soft tissue follows the nearest bone. Everything here is worked out on the left (|x|) and mirrored."""
+
+    TURN = np.radians(3.0)
+    PARTS = (r"^(Humerus|Radius|Ulna|Scaphoid|Lunate|Triquetrum|Pisiform|Trapezium|Trapezoid|Capitate|Hamate)\b|metacarpal bone|phalanx of .* of hand",
+             r"^Scapula\b", r"^Clavicle\b")
+    REACH = ((0.05, 0.09), (0.02, 0.05), (0.02, 0.05))
+    LO, STEP, N = np.array([-0.005, 0.655, -0.2]), 0.005, (76, 180, 80)
+    # free space between arm and trunk below the armpit
+    GAP = [np.array(v) for v in zip((0.66, 0.190, 0.222), (0.82, 0.186, 0.216), (0.86, 0.182, 0.218), (0.94, 0.172, 0.202), (1.02, 0.160, 0.182), (1.10, 0.153, 0.174), (1.16, 0.158, 0.172))]
+
+    def __init__(self):
+        sk = read_glb(os.path.join(X.RAW, "skeletal.glb"))
+        self.sk = {n: weld(g["pos"], g["idx"])[:2] for n, g in sk.items()}
+        left = [[g for n, g in self.sk.items() if n.endswith(".l") and re.search(r, n)] for r in self.PARTS]
+        trunk = [g for n, g in self.sk.items() if self.part(n) is None and not n.endswith(".r") and np.abs(g[0][:, 1] - 1.05).min() < 0.45]
+        self.sim = [None, self.fit(merge(left[1])[0]), None]
+        # the clavicle spans from the sternum to the acromion, so both of its joints stay closed
+        v = self.sk["Clavicle.l"][0]
+        ends = np.array([v[v[:, 0] < v[:, 0].min() + 0.012].mean(0), v[v[:, 0] > v[:, 0].max() - 0.012].mean(0)])
+        to = np.array([trunk_field(ends[:1])[0], self.move(1, ends[1:])[0]])
+        a, b = ends[1] - ends[0], to[1] - to[0]
+        k = np.linalg.norm(b) / np.linalg.norm(a)
+        R = np.array(Vector(a).rotation_difference(Vector(b)).to_matrix()).T
+        self.sim[2] = (k, R, to[0] - k * ends[0] @ R)
+        h = self.sk["Humerus.l"][0]
+        c = h[h[:, 1] > h[:, 1].max() - 0.04].mean(0)
+        co, si = np.cos(self.TURN), np.sin(self.TURN)
+        R = np.array([[co, si, 0], [-si, co, 0], [0, 0, 1]])  # row vectors
+        self.sim[0] = (K, R, self.move(1, c[None])[0] + [0.0009, 0, 0] - K * c @ R)  # the head is a little large for the socket
+        ax = [self.LO[i] + np.arange(self.N[i]) * self.STEP for i in range(3)]
+        nodes = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3).tolist()
+        self.grid = []
+        for g, far in zip([*left, trunk], (0.1, 0.06, 0.06, 0.12)):
+            t = X.bvh(*merge(g))
+            d = np.array([t.find_nearest(q, far)[3] or far for q in nodes], dtype=np.float32)
+            self.grid.append(d.reshape(self.N))
+        self.near = None
+
+    @classmethod
+    def part(cls, name):
+        return next((i for i, r in enumerate(cls.PARTS) if re.search(r, name)), None)
+
+    @staticmethod
+    def fit(p):
+        """Uniform scale, rotation and shift that come closest to the space deformation."""
+        q = trunk_field(p)
+        a, b = p - p.mean(0), q - q.mean(0)
+        u, s, v = np.linalg.svd(a.T @ b)
+        d = np.array([1, 1, np.sign(np.linalg.det(u @ v))])
+        R = (u * d) @ v
+        k = (s * d).sum() / (a**2).sum()
+        return k, R, q.mean(0) - k * p.mean(0) @ R
+
+    def move(self, i, p):
+        k, R, t = self.sim[i]
+        return k * p @ R + t
+
+    def dist(self, p):
+        g = np.clip((p - self.LO) / self.STEP, 0, np.array(self.N) - 1.001)
+        i = g.astype(int)
+        f = g - i
+        out = []
+        for d in self.grid:
+            v = 0
+            for c in np.ndindex(2, 2, 2):
+                w = np.prod(np.where(c, f, 1 - f), axis=1)
+                v = v + w * d[i[:, 0] + c[0], i[:, 1] + c[1], i[:, 2] + c[2]]
+            out.append(v)
+        return out
+
+    def apply(self, p, base):
+        side = np.where(p[:, 0] < 0, -1.0, 1.0)[:, None] * [1, 0, 0] + [0, 1, 1]
+        q = p * side
+        sel = np.flatnonzero((q[:, 0] > 0.004) & (q[:, 1] > 0.66) & (q[:, 1] < 1.54))
+        if not len(sel):
+            return base
+        q = q[sel]
+        d = self.dist(q)
+        x, y = q[:, 0], q[:, 1]
+        arm = sstep(np.interp(y, *self.GAP[:2]), np.interp(y, self.GAP[0], self.GAP[2]), x)
+        low = 1 - sstep(1.13, 1.24, y)  # below the armpit the gap decides, above it the distance to the bones
+        w = [1 / (np.maximum(v - 0.004, 0) + 5e-4) ** 3 for v in d]
+        for i, (a, b) in enumerate(self.REACH):
+            w[i] = w[i] * (1 - sstep(a, b, d[i]))
+        w[0] = w[0] * (1 - low * (1 - arm)) + low * arm * 1e-3
+        for i in (1, 2, 3):
+            w[i] = w[i] * (1 - low * arm)
+        w[2] = w[2] * sstep(0.01, 0.028, x)  # not the windpipe between the clavicles
+        tot = sum(w)
+        # slimmer soft tissue: towards the axis of the arm, nothing next to the bones
+        e = np.stack([x - np.interp(y, *ARM[:2]), np.zeros_like(x), q[:, 2] - np.interp(y, ARM[0], ARM[2])], 1)
+        g = ARM_G(y) * (1 - sstep(0.045, 0.075, np.hypot(e[:, 0], e[:, 2]))) * sstep(0.003, 0.03, d[0])
+        out = base[sel] * side[sel] * (w[3] / tot)[:, None]
+        for i in range(3):
+            out += self.move(i, q - g[:, None] * e if i == 0 else q) * (w[i] / tot)[:, None]
+        base = base.copy()
+        base[sel] = out * side[sel]
+        return base
+
+    def bone(self, i, p, nrm):
+        """A whole bone, moved without any change of shape."""
+        s = np.where(p[:, 0].mean() < 0, -1.0, 1.0) * np.array([1.0, 0, 0]) + [0, 1, 1]
+        return self.move(i, p * s) * s, (nrm * s) @ self.sim[i][1] * s
+
+    def attach(self, p, nrm, q, qn):
+        """Muscle attachments lie on the bones: they move exactly like the bone under them."""
+        if self.near is None:
+            names = list(self.sk)
+            v, f = merge([self.sk[n] for n in names])
+            self.near = X.bvh(v, f), np.repeat([-1 if self.part(n) is None else self.part(n) for n in names], [len(self.sk[n][1]) for n in names])
+        t, of = self.near
+        part = np.full(len(p), -2)
+        for i in np.flatnonzero((np.abs(p[:, 0]) > 0.004) & (p[:, 1] > 0.66) & (p[:, 1] < 1.54)):
+            h = t.find_nearest(p[i], 0.004)
+            if h[0] is not None:
+                part[i] = of[h[2]]
+        for i in range(3):
+            m = part == i
+            s = np.where(p[m, 0] < 0, -1.0, 1.0)[:, None] * [1, 0, 0] + [0, 1, 1]
+            q[m], qn[m] = self.move(i, p[m] * s) * s, (nrm[m] * s) @ self.sim[i][1] * s
+        m = part == -1
+        q[m] = trunk_field(p[m].astype(np.float64))
+        return q, qn
+
+
+_arms = []
+
+
+def arms():
+    if not _arms:
+        _arms.append(Arms())
+        log("arms: distances to the bones ready")
+    return _arms[0]
+
+
+def field(p, **kw):
+    return arms().apply(p, trunk_field(p, **kw))
 
 
 def warp(p, nrm=None, chunk=300000, **kw):
@@ -224,7 +368,19 @@ def deform(glb):
         cnt = [len(nodes[n]["pos"]) for n in names]
         P = np.concatenate([nodes[n]["pos"] for n in names])
         N = np.concatenate([nodes[n]["nrm"] for n in names])
+        P0, N0 = P, N
         P, N = warp(P, N, skin=skin, cavity=s == "visceral")
+        if s == "insertions":
+            P, N = arms().attach(P0, N0, P, N)
+        if s == "skeletal":
+            i = 0
+            for n, c in zip(names, cnt):
+                k = arms().part(n)
+                if k is not None:
+                    P[i : i + c], N[i : i + c] = arms().bone(k, P0[i : i + c].astype(np.float64), N0[i : i + c].astype(np.float64))
+                elif not re.search("artilage", n):
+                    P[i : i + c] = trunk_field(P0[i : i + c].astype(np.float64))
+                i += c
         i = 0
         for n, c in zip(names, cnt):
             g = nodes[n]
