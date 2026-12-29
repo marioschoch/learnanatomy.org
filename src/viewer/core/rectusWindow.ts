@@ -4,20 +4,26 @@
  * In the body the rectus abdominis lies inside the rectus sheath: the flat tendons (aponeuroses) of the external
  * oblique, the internal oblique and, below the arcuate line, the transversus abdominis run in front of it. Drawn
  * as they are, those sheets hide the abs and catch every click on the belly. Like other atlases the viewer opens
- * the sheath: the parts of these three muscles that lie in front of the rectus are neither drawn nor pickable
- * while the rectus of that side is visible. Hide (or do not isolate) the rectus and the sheets are complete again.
+ * the sheath: while loading, splitByWindow cuts these three muscles into the part in front of the rectus and the
+ * rest, and the front part is only drawn while the rectus of that side is hidden (ChunkBatch).
  *
  * The window is a front view (x, y) map built once from the two rectus meshes:
  *   distance  signed distance to the outline in metres, positive inside. The gap between both muscles counts as
  *             inside, so the linea alba is free as well.
- *   depth     z halfway through the muscle. Only what lies in front of it is removed; the sheath's back wall stays.
- * The shader reads it as a texture (smooth edges), picking reads the same numbers here.
+ *   depth     z halfway through the muscle. Only what lies in front of it is cut; the sheath's back wall stays.
  *
- * The same distance tells where the three muscles are aponeurosis instead of muscle belly (APONEUROSIS). The source
- * paints them red throughout.
+ * As a texture, the same distance tells the shader where the three muscles are aponeurosis instead of muscle belly
+ * (APONEUROSIS). The source paints them red throughout.
  */
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGFormat } from 'three';
-import type { BufferGeometry } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DataTexture,
+  DataUtils,
+  HalfFloatType,
+  LinearFilter,
+  RGFormat,
+} from 'three';
 
 export const RECTUS_IDS = { left: 'rectus-abdominis-muscle-l', right: 'rectus-abdominis-muscle-r' } as const;
 
@@ -200,20 +206,134 @@ export function buildRectusWindow(meshes: readonly BufferGeometry[]): RectusWind
   return { width: w, height: h, origin: [x0, y0], size: [w * CELL, h * CELL], distance, depth };
 }
 
-/** True when a body-space point of a sheath layer lies in the window (same test as the shader). */
-export function inRectusWindow(win: RectusWindow, x: number, y: number, z: number): boolean {
+/**
+ * How far a body-space point lies inside the window in metres: positive = in front of the rectus and within its
+ * outline, negative = outside.
+ */
+export function windowDepth(win: RectusWindow, x: number, y: number, z: number): number {
   const u = (x - win.origin[0]) / CELL - 0.5;
   const v = (y - win.origin[1]) / CELL - 0.5;
   const ix = Math.floor(u);
   const iy = Math.floor(v);
-  if (ix < 0 || iy < 0 || ix + 1 >= win.width || iy + 1 >= win.height) return false;
+  if (ix < 0 || iy < 0 || ix + 1 >= win.width || iy + 1 >= win.height) return -MARGIN;
   const fx = u - ix;
   const fy = v - iy;
   const i = iy * win.width + ix;
   const sample = (a: Float32Array) =>
     (a[i]! * (1 - fx) + a[i + 1]! * fx) * (1 - fy) +
     (a[i + win.width]! * (1 - fx) + a[i + win.width + 1]! * fx) * fy;
-  return sample(win.distance) > WINDOW_INSET && z > sample(win.depth);
+  return Math.min(sample(win.distance) - WINDOW_INSET, z - sample(win.depth));
+}
+
+/** Rounds of halving the triangles at the border before the cut, so that it follows the curved outline. */
+const REFINE = 2;
+
+/**
+ * Cut a sheath muscle along the window. `front` is the part in front of the rectus, `rest` everything else, or null
+ * when the cut leaves one side empty. Works on indexed geometries with any attributes; the source stays unchanged.
+ */
+export function splitByWindow(
+  g: BufferGeometry,
+  win: RectusWindow,
+): { rest: BufferGeometry; front: BufferGeometry } | null {
+  const names = Object.keys(g.attributes);
+  const sources = names.map((n) => g.getAttribute(n));
+  const values = sources.map((a) => Array.from(a.array as ArrayLike<number>));
+  const pos = values[names.indexOf('position')]!;
+  const count = g.getAttribute('position').count;
+  const f: number[] = [];
+  const measure = (i: number) => windowDepth(win, pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!);
+  for (let i = 0; i < count; i++) f.push(measure(i));
+
+  const cache = new Map<string, number>();
+  /** Vertex on the edge a–b at t (shared by both triangles of the edge). */
+  const between = (a: number, b: number, t: number, kind: string): number => {
+    if (a > b) return between(b, a, 1 - t, kind);
+    const key = `${kind}${a},${b}`;
+    let i = cache.get(key);
+    if (i === undefined) {
+      i = f.length;
+      sources.forEach((src, k) => {
+        const v = values[k]!;
+        for (let c = 0; c < src.itemSize; c++) {
+          const x = v[a * src.itemSize + c]! * (1 - t) + v[b * src.itemSize + c]! * t;
+          v.push(src.array instanceof Float32Array ? x : Math.round(x));
+        }
+      });
+      f.push(kind === 'cut' ? 0 : measure(i));
+      cache.set(key, i);
+    }
+    return i;
+  };
+
+  let border: number[] = [];
+  const sides: [rest: number[], front: number[]] = [[], []];
+  const sort = (tri: readonly number[]): boolean => {
+    const inside = tri.filter((i) => f[i]! > 0).length;
+    if (inside !== 0 && inside !== 3) return false;
+    sides[inside === 3 ? 1 : 0].push(...tri);
+    return true;
+  };
+  const index = g.index;
+  const total = index ? index.count : count;
+  for (let t = 0; t + 2 < total; t += 3) {
+    const tri = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k));
+    if (!sort(tri)) border.push(...tri);
+  }
+  for (let round = 0; round < REFINE; round++) {
+    const next: number[] = [];
+    for (let t = 0; t < border.length; t += 3) {
+      const [a, b, c] = [border[t]!, border[t + 1]!, border[t + 2]!];
+      const ab = between(a, b, 0.5, 'mid');
+      const bc = between(b, c, 0.5, 'mid');
+      const ca = between(c, a, 0.5, 'mid');
+      for (const tri of [
+        [a, ab, ca],
+        [ab, b, bc],
+        [ca, bc, c],
+        [ab, bc, ca],
+      ])
+        if (!sort(tri)) next.push(...tri);
+    }
+    border = next;
+  }
+  // One corner (a) lies on its own side: cut the triangle into a tip and a quad.
+  for (let t = 0; t < border.length; t += 3) {
+    const tri = [border[t]!, border[t + 1]!, border[t + 2]!];
+    const inside = tri.map((i) => f[i]! > 0);
+    const lone = [0, 1, 2].find((k) => inside.filter((v) => v === inside[k]).length === 1)!;
+    const a = tri[lone]!;
+    const b = tri[(lone + 1) % 3]!;
+    const c = tri[(lone + 2) % 3]!;
+    const p = between(a, b, f[a]! / (f[a]! - f[b]!), 'cut');
+    const q = between(a, c, f[a]! / (f[a]! - f[c]!), 'cut');
+    sides[inside[lone] ? 1 : 0].push(a, p, q);
+    sides[inside[lone] ? 0 : 1].push(p, b, c, p, c, q);
+  }
+  if (sides[0].length === 0 || sides[1].length === 0) return null;
+
+  /** Compact copy with only the vertices these triangles use. */
+  const build = (tris: readonly number[]): BufferGeometry => {
+    const slot = new Map<number, number>();
+    const idx = new Uint32Array(tris.length);
+    tris.forEach((v, k) => {
+      let s = slot.get(v);
+      if (s === undefined) slot.set(v, (s = slot.size));
+      idx[k] = s;
+    });
+    const out = new BufferGeometry();
+    sources.forEach((src, k) => {
+      const Ctor = src.array.constructor as new (n: number) => Float32Array;
+      const arr = new Ctor(slot.size * src.itemSize);
+      for (const [v, s] of slot)
+        for (let c = 0; c < src.itemSize; c++) arr[s * src.itemSize + c] = values[k]![v * src.itemSize + c]!;
+      out.setAttribute(names[k]!, new BufferAttribute(arr, src.itemSize, src.normalized));
+    });
+    out.setIndex(new BufferAttribute(slot.size > 65535 ? idx : Uint16Array.from(idx), 1));
+    out.userData = { ...g.userData };
+    return out;
+  };
+  return { rest: build(sides[0]), front: build(sides[1]) };
 }
 
 /** The map as a texture: R = distance in centimetres (more precision in half floats), G = depth in metres. */

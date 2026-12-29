@@ -15,12 +15,14 @@
  * from the pipeline as well (node extras "fibre": the two ends the fibres run between, pipeline/blender/shading.py).
  *
  * Off switches: TISSUE_LOOK (everything), SURFACE_DETAIL (stages 2 + 3), MUSCLE_FIBRES (stage 3). To compare in the
- * browser, open the app with `?look=plain` (source colours only) or `?look=1|2|3` (up to that stage). The textures
+ * browser, open the app with `?look=plain` (source colours only) or `?look=1|2|3` (up to that stage), or `?look=lite` (as
+ * on phones). The textures
  * of stages 2 and 3 are left out on weak devices unless a stage is asked for explicitly with `?look=`.
  */
 import { Color, SRGBColorSpace } from 'three';
 import type { HSL } from 'three';
 import type { Structure } from '@/contract';
+import { fragile, touchDevice } from './deviceGuard';
 
 export const TISSUE_LOOK = true;
 export const SURFACE_DETAIL = true;
@@ -35,6 +37,8 @@ export interface Look {
   bone: boolean;
   /** Stage 3: muscle fibres. */
   fibres: boolean;
+  /** Phones and tablets: baked fibres and fewer texture lookups. */
+  lite: boolean;
 }
 
 /**
@@ -57,16 +61,23 @@ export function look(): Look {
   const param =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('look') : null;
   const asked =
-    param === 'plain' ? 0 : param === '1' || param === '2' || param === '3' ? Number(param) : null;
+    param === 'plain'
+      ? 0
+      : param === 'lite'
+        ? 3
+        : param === '1' || param === '2' || param === '3'
+          ? Number(param)
+          : null;
   // highest stage the switches allow
   const max = !TISSUE_LOOK ? 0 : !SURFACE_DETAIL ? 1 : !MUSCLE_FIBRES ? 2 : 3;
   const stage = Math.min(asked ?? max, max);
-  const textures = asked !== null || !weakDevice();
+  const textures = asked !== null || !(weakDevice() || fragile());
   current = {
     tissue: stage >= 1,
     occlusion: stage >= 2,
     bone: stage >= 2 && textures,
     fibres: stage >= 3 && textures,
+    lite: param === 'lite' || (asked === null && touchDevice()),
   };
   return current;
 }

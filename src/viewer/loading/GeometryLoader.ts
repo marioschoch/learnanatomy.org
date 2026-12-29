@@ -9,6 +9,7 @@
  */
 import type { LoadedChunk, SystemId } from '@/contract';
 import { useAtlasStore } from '@/state';
+import { guardLoading } from '../core/deviceGuard';
 import type { AtlasScene } from '../core/AtlasScene';
 import type { ChunkBatch } from '../core/ChunkBatch';
 
@@ -50,6 +51,7 @@ export class GeometryLoader {
   private async load(systemId: SystemId): Promise<void> {
     const store = useAtlasStore.getState();
     store.setGeometryStatus(systemId, 'loading', 0);
+    const loaded = guardLoading();
     let lastReport = 0;
     try {
       await store.ensureSystemMeta(systemId);
@@ -112,6 +114,8 @@ export class GeometryLoader {
       this.requested.delete(systemId);
       this.failedAt.set(systemId, Date.now());
       useAtlasStore.getState().setGeometryStatus(systemId, 'error', 0, message);
+    } finally {
+      loaded();
     }
   }
 }

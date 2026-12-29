@@ -12,6 +12,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { ViewerStats } from '@/contract';
 import { useAtlasStore } from '@/state';
 import type { AtlasScene } from '../core/AtlasScene';
+import { fragile, markFragile } from '../core/deviceGuard';
 import type { LiveStats, ViewerBus } from '../core/ViewerBus';
 
 const BURST_GAP = 0.25;
@@ -74,6 +75,27 @@ export function StatsProbe({ scene, bus }: { scene: AtlasScene; bus: ViewerBus }
   return null;
 }
 
+/**
+ * The GPU gave up (the browser took the WebGL context away): remember it and reload once in the light mode. The URL
+ * holds the view, so the user lands where they were.
+ */
+export function ContextLossGuard() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const onLost = () => {
+      // Phones take the context from background tabs as a matter of course; three restores it.
+      if (document.visibilityState === 'hidden') return;
+      const again = fragile();
+      markFragile();
+      if (!again) window.location.reload();
+    };
+    el.addEventListener('webglcontextlost', onLost);
+    return () => el.removeEventListener('webglcontextlost', onLost);
+  }, [gl]);
+  return null;
+}
+
 export function AdaptiveResolution() {
   const setDpr = useThree((s) => s.setDpr);
   const gl = useThree((s) => s.gl);
@@ -81,7 +103,7 @@ export function AdaptiveResolution() {
   const lastChange = useRef(0);
   const [{ min, max }] = useState(() => {
     const m = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-    return { min: Math.min(1, m), max: m };
+    return { min: Math.min(1, m), max: fragile() ? Math.min(1, m) : m };
   });
 
   useFrame((_, dt) => {

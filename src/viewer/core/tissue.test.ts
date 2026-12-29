@@ -23,7 +23,7 @@ const rgb = (hex: string) => new Color(hex).getRGB({ r: 0, g: 0, b: 0 }, SRGBCol
 const valueOf = (hex: string) => Math.max(...Object.values(rgb(hex)));
 const chromaOf = (hex: string) => valueOf(hex) - Math.min(...Object.values(rgb(hex)));
 
-const FULL: Look = { tissue: true, occlusion: true, bone: true, fibres: true };
+const FULL: Look = { tissue: true, occlusion: true, bone: true, fibres: true, lite: false };
 
 function withLook(query: string) {
   window.history.replaceState(null, '', query);
@@ -92,9 +92,9 @@ describe('tissue look', () => {
 
   it('picks the stage from ?look= and leaves the textures out on weak devices', () => {
     withLook('/?look=1');
-    expect(look()).toEqual({ tissue: true, occlusion: false, bone: false, fibres: false });
+    expect(look()).toEqual({ tissue: true, occlusion: false, bone: false, fibres: false, lite: false });
     withLook('/?look=2');
-    expect(look()).toEqual({ tissue: true, occlusion: true, bone: true, fibres: false });
+    expect(look()).toEqual({ tissue: true, occlusion: true, bone: true, fibres: false, lite: false });
     withLook('/?look=3');
     expect(look()).toEqual(FULL);
     // Fixed for the session: later URL changes (urlSync) do not change it.
@@ -103,7 +103,7 @@ describe('tissue look', () => {
 
     vi.stubGlobal('navigator', { hardwareConcurrency: 8, deviceMemory: 2 });
     withLook('/');
-    expect(look()).toEqual({ tissue: true, occlusion: true, bone: false, fibres: false });
+    expect(look()).toEqual({ tissue: true, occlusion: true, bone: false, fibres: false, lite: false });
     // Asking for a stage explicitly turns the textures on anyway (for review).
     withLook('/?look=3');
     expect(look()).toEqual(FULL);
@@ -126,20 +126,16 @@ describe('tissue look', () => {
   it('patches only the tissue materials: attribute, colour mix, roughness (cut faces everywhere)', () => {
     const m = new AtlasMaterials(() => FULL);
     const tissue = m.surfaces('tissue');
-    expect(m.surfaces('plain')).toEqual({
-      opaque: m.opaque,
-      transparent: m.transparent,
-      prepass: m.depthPrepass,
-    });
+    expect(m.surfaces('plain')).toEqual({ opaque: m.opaque, transparent: m.transparent });
     expect(m.surfaces('tissue')).toBe(tissue);
     expect(tissue.transparent.depthWrite).toBe(false);
     expect(tissue.opaque.customProgramCacheKey()).not.toBe(m.opaque.customProgramCacheKey());
 
     const t = compiled(tissue.opaque);
     expect(t.vertexShader).toContain('attribute vec4 tissue;');
-    expect(t.vertexShader).toContain('vTissue = tissue.xyz;');
+    expect(t.vertexShader).toContain('vTissue = tissue;');
     const f = t.fragmentShader;
-    expect(f).toContain('varying vec3 vTissue;');
+    expect(f).toContain('varying vec4 vTissue;');
     // The mask is declared before the roughness step uses it, and both come after the includes they extend.
     const mask = f.indexOf('vec2 tissueMask');
     const rough = f.indexOf('roughnessFactor = mix( roughnessFactor');
@@ -201,11 +197,8 @@ describe('tissue look', () => {
     expect(s.uniforms.fibreEnds?.value).toBe(endsA);
     expect(s.vertexShader).toContain('getIndirectIndex( gl_DrawID )');
     expect(s.fragmentShader).toContain('varying vec4 vFibre;');
-    // The depth pre-pass cuts the same window over the abs as the colour pass.
-    const pre = compiled(a.prepass);
-    for (const shader of [s, pre]) expect(shader.fragmentShader).toContain('discard;');
-    expect(pre.uniforms.sheathOpen).toBe(s.uniforms.sheathOpen);
-    expect(m.surfaces('bone').prepass).toBe(m.depthPrepass);
+    // No `discard`: it would switch off hidden-surface removal on phone GPUs.
+    expect(s.fragmentShader).not.toContain('discard');
     m.release(a);
     expect(m.all).not.toContain(a.opaque);
     m.release(m.surfaces('tissue')); // shared: no-op
@@ -213,6 +206,25 @@ describe('tissue look', () => {
     m.dispose();
     endsA.dispose();
     endsB.dispose();
+  });
+
+  it('gives phones baked fibres and fewer texture lookups', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' }));
+    withLook('/');
+    expect(look()).toEqual({ ...FULL, lite: true });
+    const m = new AtlasMaterials(look);
+    expect(m.streakNoise('muscle')).toBeInstanceOf(Uint8Array);
+    expect(m.streakNoise('bone')).toBeNull();
+    const muscle = compiled(m.surfaces('muscle').opaque);
+    expect(muscle.fragmentShader).not.toContain('detailNoise');
+    expect(muscle.fragmentShader).toContain('float streak = ( vTissue.w - 0.5 )');
+    expect(compiled(m.surfaces('bone').opaque).fragmentShader).not.toContain(
+      'textureGrad( detailNoise, boneQ',
+    );
+    m.dispose();
+    const full = new AtlasMaterials(() => FULL);
+    expect(full.streakNoise('muscle')).toBeNull();
+    full.dispose();
   });
 
   it('lays out fibre ends two texels per instance (w = 1 marks a muscle with ends)', () => {

@@ -13,6 +13,7 @@ import { buildVisibilityContext, systemsNeedingGeometry, useAtlasStore } from '@
 import type { AtlasScene } from '../core/AtlasScene';
 import { clipPlaneSpecs } from '../core/clipping';
 import { computeTints } from '../core/tints';
+import { look } from '../core/tissue';
 import { GeometryLoader } from '../loading/GeometryLoader';
 
 const visibilityChanged = (a: AtlasState, b: AtlasState) =>
@@ -73,7 +74,8 @@ export function SceneSync({ scene }: { scene: AtlasScene }) {
       const st = useAtlasStore.getState();
       scene.applyVisibility(buildVisibilityContext(st), st.structures, [batch]);
       scene.applyTints(computeTints(st), [batch]);
-      scheduleIdle();
+      // Phones build them when needed: all of them at once cost memory that phones do not have.
+      if (!look().lite) scheduleIdle();
       invalidate();
     });
 

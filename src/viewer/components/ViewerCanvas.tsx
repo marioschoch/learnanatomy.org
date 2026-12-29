@@ -10,13 +10,14 @@ import type { ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { NeutralToneMapping } from 'three';
 import { AtlasScene } from '../core/AtlasScene';
+import { fragile, touchDevice, watchPage } from '../core/deviceGuard';
 import { ViewerBus } from '../core/ViewerBus';
 import { CameraRig, DEFAULT_FOV } from './CameraRig';
 import { Labels } from './Labels';
 import { Lighting } from './Lighting';
 import { OrientationGizmo } from './OrientationGizmo';
 import { LoadingProgress, StatsOverlay } from './Overlays';
-import { AdaptiveResolution, StatsProbe } from './Performance';
+import { AdaptiveResolution, ContextLossGuard, StatsProbe } from './Performance';
 import { Picking } from './Picking';
 import { SceneSync } from './SceneSync';
 import { ViewInsets } from './ViewInsets';
@@ -31,7 +32,8 @@ const GL = {
   toneMapping: NeutralToneMapping,
   localClippingEnabled: true,
 } as const;
-const DPR: [number, number] = [1, 2];
+/** Starting pixel ratio limit; AdaptiveResolution raises it to 2 when the device has headroom. */
+const dprLimit = (): [number, number] => [1, fragile() ? 1 : touchDevice() ? 1.5 : 2];
 const CAMERA = { fov: DEFAULT_FOV, near: 0.01, far: 100, position: [0, 1, 4] as [number, number, number] };
 
 class CanvasErrorBoundary extends Component<
@@ -84,6 +86,8 @@ export default function ViewerCanvas() {
   const [bus] = useState(() => new ViewerBus());
   const [scene] = useState(() => new AtlasScene());
   const [stats] = useState(showStats);
+  const [dpr] = useState(dprLimit);
+  useEffect(watchPage, []);
   useDeferredDispose(scene);
 
   return (
@@ -91,7 +95,7 @@ export default function ViewerCanvas() {
       <CanvasErrorBoundary fallback={<WebGlError />}>
         <Canvas
           frameloop="demand"
-          dpr={DPR}
+          dpr={dpr}
           gl={GL}
           camera={CAMERA}
           onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
@@ -105,6 +109,7 @@ export default function ViewerCanvas() {
           <Labels scene={scene} />
           <StatsProbe scene={scene} bus={bus} />
           <AdaptiveResolution />
+          <ContextLossGuard />
         </Canvas>
       </CanvasErrorBoundary>
       <OrientationGizmo bus={bus} />

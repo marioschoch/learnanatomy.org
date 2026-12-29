@@ -8,6 +8,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PMREMGenerator, Vector3 } from 'three';
 import type { DirectionalLight } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { look } from '../core/tissue';
 
 const _right = new Vector3();
 const _up = new Vector3();
@@ -68,7 +69,7 @@ export function Lighting() {
       <hemisphereLight args={['#f4f6ff', '#3d3631', 0.55]} />
       <directionalLight ref={key} intensity={3.1} color="#fff8ee" />
       <directionalLight ref={fill} intensity={0.55} color="#e8eeff" />
-      <directionalLight ref={rim} intensity={1.4} color="#f3f6ff" />
+      {!look().lite && <directionalLight ref={rim} intensity={1.4} color="#f3f6ff" />}
     </>
   );
 }

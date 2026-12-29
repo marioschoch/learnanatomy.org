@@ -193,7 +193,7 @@ Every exported structure must belong to exactly one numbered collection (validat
   `{"fibre": [ax, ay, az, bx, by, bz]}` (tendon end to tendon end where the source marks tendons, else the main
   axis; fans get a far-away second end; ring-shaped/complex muscles and connective tissue get none).
   Viewer side: `src/viewer/core/tissue.ts` (off switches `TISSUE_LOOK`, `SURFACE_DETAIL`, `MUSCLE_FIBRES`, or
-  `?look=plain|1|2|3`).
+  `?look=plain|1|2|3|lite`).
 - `process.mjs`: dedup, weld, careful simplify, prune, quantize, compress. Simplify = meshoptimizer with an
   **absolute** error of 0.05 mm (0.025 mm for curves), borders locked, structures < 64 triangles untouched, a result
   is rejected if its bbox moves by more than 2 × error. `quantize` with **`quantizationVolume: 'scene'`** (all nodes
@@ -261,11 +261,18 @@ segments, which repeat the liver's volume). The quiz never asks them.
   the tendon borders. A pale sheen towards the silhouette stands for the fascia. Detail fades out once its noise
   cells shrink below a few pixels (and its texture lookups are skipped); weak devices (deviceMemory < 4 or
   < 4 cores) get stages 1–2 without the textures.
+- **Phones and tablets** (`pointer: coarse`, `Look.lite`): the per-pixel fibre averaging is too heavy for phone GPUs.
+  `core/fibreStreaks.ts` computes the same streaks once per vertex at load (into `tissue` A, reserved in the files);
+  bones skip the finest noise lookup, there is no rim light, the pixel ratio starts at 1.5 and the BVHs are only
+  built when needed. **Never use `discard` in the tissue shaders:** it switches off hidden-surface removal on phone GPUs.
+- **Crash guard** (`core/deviceGuard.ts`): a mark in localStorage is set while systems load and removed once the page
+  stayed alive for 6 s. If the browser killed the page (mark still there on the next visit) or the WebGL context was
+  lost, the viewer runs without textures at pixel ratio 1 for 3 days.
 - **Window over the abs** (`core/rectusWindow.ts`): in the body the aponeuroses of the external and internal oblique
   and (below the arcuate line) the transversus abdominis cover the rectus abdominis. Whatever of these three lies in
-  front of a visible rectus is discarded in the shader (colour and depth pre-pass) and skipped by picking, per body
-  side; with the rectus hidden or not isolated the sheets are complete. The outline and depth come from the rectus
-  meshes when the chunk loads. The same map paints the three muscles' aponeuroses, which the source leaves red: this
+  front of the rectus is cut off when the chunk loads and becomes an extra batch instance (after all nodes, not in
+  `instanceOf`), drawn and picked only while the rectus of that side is hidden or not isolated. The outline and depth
+  come from the rectus meshes. The same map paints the three muscles' aponeuroses, which the source leaves red: this
   is the one place where tendon is estimated (distance to the rectus, and below the iliac spine) instead of taken
   from the source.
 - **Visibility/opacity** come only from `buildVisibilityContext` / `structureRender` (`src/state/visibility.ts`):

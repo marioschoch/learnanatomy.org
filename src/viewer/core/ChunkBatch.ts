@@ -26,15 +26,15 @@ import type { Tint } from './colors';
 import { EXPLODE_LOCAL, explodeVector } from './explode';
 import { createFibreEnds, createLayerUniforms, setInstanceTint } from './materials';
 import type { AtlasMaterials, LayerUniforms, SurfacePair } from './materials';
+import { bakeStreaks } from './fibreStreaks';
 import {
   abdominalLayer,
   buildRectusWindow,
-  inRectusWindow,
   RECTUS_IDS,
   RECTUS_LAYER,
   rectusWindowTexture,
+  splitByWindow,
 } from './rectusWindow';
-import type { RectusWindow } from './rectusWindow';
 import { structureColor, surfaceKind } from './tissue';
 import type { SurfaceKind } from './tissue';
 
@@ -89,7 +89,10 @@ export class ChunkBatch {
   readonly main: BatchedMesh;
   readonly prepass: BatchedMesh;
   readonly ghost: BatchedMesh;
-  /** instanceId → structure id (node name). */
+  /**
+   * instanceId → structure id (node name). Instances from `size` on are the parts of the rectus sheath in front of
+   * the abs; `instanceOf` gives the main part of their structure.
+   */
   readonly ids: string[];
   /** structure id → instanceId (the same in main, prepass and ghost). */
   readonly instanceOf = new Map<string, number>();
@@ -100,14 +103,16 @@ export class ChunkBatch {
   readonly tissue: boolean;
   /** Surface shader of this chunk (tissue.ts surfaceKind). */
   readonly kind: SurfaceKind;
-  /** Materials (opaque/transparent/prepass) of `kind`; muscle chunks own theirs. */
+  /** Materials (opaque/transparent) of `kind`; muscle chunks own theirs. */
   readonly surfaces: SurfacePair;
   /** Per-instance fibre ends (node extras "fibre" via decodeGlb) and layer codes of a muscle chunk, or null. */
   private readonly fibreEnds: DataTexture | null = null;
-  /** The window over the abs (rectusWindow.ts): map, uniforms and the layer code per instance. */
-  private readonly window: RectusWindow | null = null;
+  /** Abdominal wall (rectusWindow.ts): uniforms and the layer code per instance. */
   private readonly layerUniforms: LayerUniforms | null = null;
   private readonly layer: Uint8Array;
+  private readonly nodeCount: number;
+  /** Sheath part (instance id) → the rectus abdominis it covers: drawn only while that muscle is not. */
+  private readonly coveredBy = new Map<number, string>();
 
   private readonly baseColor: string[];
   private readonly geometryIdOf: Int32Array;
@@ -146,7 +151,34 @@ export class ChunkBatch {
     this.layerOrder = opts.layerOrder;
     this.materials = opts.materials;
 
-    const nodes = chunk.nodes;
+    const nodes = [...chunk.nodes];
+    this.nodeCount = nodes.length;
+    // decodeGlb gives every node of a chunk the same attributes (BatchedMesh requires it).
+    this.tissue = nodes.length > 0 && nodes[0]!.geometry.hasAttribute('tissue');
+    this.kind = surfaceKind(opts.system, this.tissue);
+    const layered = opts.materials.needsInstanceData(this.kind);
+    const window = layered
+      ? buildRectusWindow(
+          nodes.filter((nd) => abdominalLayer(nd.nodeName) === RECTUS_LAYER).map((nd) => nd.geometry),
+        )
+      : null;
+    if (window) {
+      // Cut the sheath over the abs: the front part becomes an extra instance after all nodes.
+      for (let i = 0; i < this.nodeCount; i++) {
+        const { nodeName, geometry } = nodes[i]!;
+        const layer = abdominalLayer(nodeName);
+        const parts = layer > 0 && layer < RECTUS_LAYER ? splitByWindow(geometry, window) : null;
+        if (!parts) continue;
+        geometry.dispose();
+        nodes[i] = { nodeName, geometry: parts.rest };
+        this.coveredBy.set(nodes.length, nodeName.endsWith('-l') ? RECTUS_IDS.left : RECTUS_IDS.right);
+        nodes.push({ nodeName, geometry: parts.front });
+      }
+    }
+    const noise = opts.materials.streakNoise(this.kind);
+    if (noise)
+      for (const nd of nodes)
+        bakeStreaks(nd.geometry, nd.geometry.userData.fibre as number[] | undefined, noise);
     const n = nodes.length;
     let vertexCount = 0;
     let indexCount = 0;
@@ -157,22 +189,16 @@ export class ChunkBatch {
       indexCount += g.index ? g.index.count : pos.count;
     }
     this.triangleCount = Math.round(indexCount / 3);
-    // decodeGlb gives every node of a chunk the same attributes (BatchedMesh requires it).
-    this.tissue = n > 0 && nodes[0]!.geometry.hasAttribute('tissue');
-    this.kind = surfaceKind(opts.system, this.tissue);
     this.layer = new Uint8Array(n);
-    if (opts.materials.needsInstanceData(this.kind)) {
-      nodes.forEach((node, i) => (this.layer[i] = abdominalLayer(node.nodeName)));
+    if (layered) {
+      if (window) nodes.forEach((node, i) => (this.layer[i] = abdominalLayer(node.nodeName)));
       const uniforms = createLayerUniforms();
       this.layerUniforms = uniforms;
-      this.window = buildRectusWindow(
-        nodes.filter((_, i) => this.layer[i] === RECTUS_LAYER).map((node) => node.geometry),
-      );
-      if (this.window) {
-        const { origin, size } = this.window;
-        uniforms.rectusWindow.value = rectusWindowTexture(this.window);
+      if (window) {
+        const { origin, size } = window;
+        uniforms.rectusWindow.value = rectusWindowTexture(window);
         uniforms.rectusFrame.value.set(origin[0], origin[1], 1 / size[0], 1 / size[1]);
-      } else this.layer.fill(0);
+      }
       this.fibreEnds = createFibreEnds(
         nodes.map((node) => node.geometry.userData.fibre as number[] | undefined),
         Array.from(this.layer),
@@ -213,7 +239,7 @@ export class ChunkBatch {
       this.geometryIdOf[i] = geometryId;
       const id = node.nodeName;
       this.ids[i] = id;
-      this.instanceOf.set(id, i);
+      if (i < this.nodeCount) this.instanceOf.set(id, i);
       const st = structures[id];
       this.known[i] = st ? 1 : 0;
       this.baseColor[i] = (st ? structureColor(st) : undefined) ?? opts.systemColor ?? FALLBACK_COLOR;
@@ -229,11 +255,11 @@ export class ChunkBatch {
       // Source geometry has been copied into the batch buffers; the viewer owns and frees it.
       g.dispose();
     });
-    if (n > 0 && this.instanceOf.size !== n) {
+    if (this.instanceOf.size !== this.nodeCount) {
       console.warn(`[viewer] duplicate node names in ${chunk.file}`);
     }
 
-    this.prepass = createView(this.main, this.surfaces.prepass);
+    this.prepass = createView(this.main, opts.materials.depthPrepass);
     this.prepass.name = `atlas:${chunk.file}:prepass`;
     // Depth-only pass: front-to-back is best for early-z (the default would sort a "transparent" material back-to-front).
     this.prepass.setCustomSort(function (list) {
@@ -259,7 +285,7 @@ export class ChunkBatch {
   }
 
   get size(): number {
-    return this.ids.length;
+    return this.nodeCount;
   }
 
   /** Apply render states (from structureRender) to all instances and pick the pass materials. */
@@ -267,9 +293,21 @@ export class ChunkBatch {
     let anyNormal = false;
     let anyGhost = false;
     let minAlpha = 1;
+    const isDrawn = (id: string) => {
+      const i = this.instanceOf.get(id);
+      return i !== undefined && renderOf(id, this.known[i] === 1).mode === 'normal';
+    };
     for (let i = 0; i < this.ids.length; i++) {
       const r = renderOf(this.ids[i]!, this.known[i] === 1);
-      const mode = r.mode === 'normal' ? MODE_NORMAL : r.mode === 'ghost' ? MODE_GHOST : MODE_HIDDEN;
+      const rectus = this.coveredBy.get(i);
+      const mode =
+        rectus && isDrawn(rectus)
+          ? MODE_HIDDEN
+          : r.mode === 'normal'
+            ? MODE_NORMAL
+            : r.mode === 'ghost'
+              ? MODE_GHOST
+              : MODE_HIDDEN;
       this.mode[i] = mode;
       this.alpha[i] = r.opacity;
       this.pickable[i] = mode === MODE_NORMAL && r.pickable && this.known[i] === 1 ? 1 : 0;
@@ -284,12 +322,6 @@ export class ChunkBatch {
     this.anyNormal = anyNormal;
     this.anyGhost = anyGhost;
     this.transparent = anyNormal && minAlpha < 0.999;
-    // The sheath over the abs is open on every side whose rectus is visible.
-    this.layerUniforms?.sheathOpen.value.set(
-      this.rectusVisible(RECTUS_IDS.left) ? 1 : 0,
-      this.rectusVisible(RECTUS_IDS.right) ? 1 : 0,
-    );
-
     // Transparency order (ARCHITECTURE.md §5): opaque meshes go to three's opaque list (drawn first, outer
     // layers before inner ones for early-z). A transparent layer draws its depth pre-pass and then its colour pass; renderOrder by
     // layerOrder makes inner layers draw before outer ones (back-to-front for nested layers).
@@ -357,19 +389,6 @@ export class ChunkBatch {
     return this.mode[instanceId] === MODE_NORMAL;
   }
 
-  private rectusVisible(id: string): boolean {
-    const i = this.instanceOf.get(id);
-    return i !== undefined && this.isVisible(i);
-  }
-
-  /** True when a body-space point of this instance is cut away by the window over the abs. */
-  inWindow(instanceId: number, p: Readonly<Vec3>): boolean {
-    const layer = this.layer[instanceId]!;
-    if (!this.window || !this.layerUniforms || layer === 0 || layer >= RECTUS_LAYER) return false;
-    const open = this.layerUniforms.sheathOpen.value;
-    return (p[0] > 0 ? open.x : open.y) > 0.5 && inRectusWindow(this.window, p[0], p[1], p[2]);
-  }
-
   isRendered(instanceId: number): boolean {
     return this.mode[instanceId] !== MODE_HIDDEN;
   }
@@ -434,15 +453,7 @@ export class ChunkBatch {
       if (centerDist - _sphere.radius > limit) continue;
       _ray.origin.set(ray.origin.x - ox, ray.origin.y - oy, ray.origin.z - oz);
       _ray.direction.copy(ray.direction);
-      let hit = this.bvhAt(i).raycastFirst(_ray, side, near, limit);
-      // The window over the abs: go on to the first surface of the sheath that is still there.
-      if (hit && this.inWindow(i, [hit.point.x, hit.point.y, hit.point.z])) {
-        hit =
-          this.bvhAt(i)
-            .raycast(_ray, side, near, limit)
-            .filter((h) => !this.inWindow(i, [h.point.x, h.point.y, h.point.z]))
-            .sort((a, b) => a.distance - b.distance)[0] ?? null;
-      }
+      const hit = this.bvhAt(i).raycastFirst(_ray, side, near, limit);
       if (hit && hit.distance <= limit) {
         limit = hit.distance;
         best = {
@@ -458,18 +469,8 @@ export class ChunkBatch {
 
   /** Closest surface point of a structure to a body-space point (without explode offset). */
   closestSurfacePoint(instanceId: number, p: Readonly<Vec3>): Vec3 {
-    const q = new Vector3(p[0], p[1], p[2]);
-    let res = this.bvhAt(instanceId).closestPointToPoint(q);
+    const res = this.bvhAt(instanceId).closestPointToPoint(new Vector3(p[0], p[1], p[2]));
     if (!res) return [p[0], p[1], p[2]];
-    // Not on a part that the window over the abs cuts away: look further out to the side.
-    for (
-      let k = 0;
-      k < 20 && res && this.inWindow(instanceId, [res.point.x, res.point.y, res.point.z]);
-      k++
-    ) {
-      q.x += (p[0] > 0 ? 1 : -1) * 0.005;
-      res = this.bvhAt(instanceId).closestPointToPoint(q) ?? res;
-    }
     return [res.point.x, res.point.y, res.point.z];
   }
 
