@@ -10,7 +10,8 @@
  * Tendons and cartilage come from the source: Z-Anatomy assigns them as a second material on some faces. The
  * pipeline keeps them as the `_TISSUE` vertex attribute of the muscular and skeletal chunks
  * (pipeline/blender/export.py; R = tendon, G = cartilage, B = baked occlusion, A reserved), read here as `tissue`.
- * Nothing is estimated: a muscle without marked tendon faces has zeros and stays fully red. Fibre directions come
+ * Nothing is estimated, except the aponeuroses of the flat abdominal muscles (rectusWindow.ts): any other muscle
+ * without marked tendon faces has zeros and stays fully red. Fibre directions come
  * from the pipeline as well (node extras "fibre": the two ends the fibres run between, pipeline/blender/shading.py).
  *
  * Off switches: TISSUE_LOOK (everything), SURFACE_DETAIL (stages 2 + 3), MUSCLE_FIBRES (stage 3). To compare in the
@@ -82,22 +83,35 @@ export function tissueLookEnabled(): boolean {
 /**
  * Surface of the marked faces (sRGB colour). `mix` is how far the displayed structure colour moves towards it,
  * so selection and quiz tints still show faintly on tendons. Lower roughness = smoother, glossier highlight
- * (materials.ts uses 0.55 for everything else).
+ * (materials.ts uses 0.55 for everything but muscle).
  */
-export const TENDON = { color: '#efe5dc', mix: 0.85, roughness: 0.42 };
-export const CARTILAGE = { color: '#c2d6f0', mix: 0.85, roughness: 0.3 };
+export const TENDON = { color: '#dfcbb8', mix: 0.9, roughness: 0.4 };
+export const CARTILAGE = { color: '#c3ced6', mix: 0.85, roughness: 0.3 };
 /**
  * smoothstep range over the attribute. 0.5 is the material border of the source faces; border vertices lie at
  * ≈ 0.33–0.67 depending on the triangulation, so a narrow range turns the border into jagged spikes.
  */
 export const TISSUE_EDGE: [number, number] = [0, 1];
 
+/** Muscle belly: `pale` = connective tissue between the fibres; a moist, slightly glossy surface. */
+export const MUSCLE = { pale: '#d9a08e', roughness: 0.46 };
+
+/** Fascia over the muscles: `mix` of the pale colour at the silhouette, falling off with `power`. */
+export const SHEEN = { color: '#d8a596', mix: 0.38, power: 2.6 };
+
 /**
- * Baked occlusion (stage 2): how much darker a fully occluded point gets. `specular` also dims highlights in
+ * Baked occlusion (stage 2): colour factor (linear RGB) of a fully occluded point — creases in muscle turn deep red,
+ * hollows in bone brown. `sheathed` scales it inside the rectus sheath (materials.ts). `specular` also dims highlights in
  * creases. The pipeline maps its occlusion so that open surfaces are exactly 0 and stores it in `steps` steps
  * (_TISSUE B = 0..31, pipeline/blender/shading.py OCCLUSION_STEPS).
  */
-export const OCCLUSION = { muscle: 0.45, bone: 0.5, specular: 0.7, steps: 31 };
+export const OCCLUSION: {
+  muscle: readonly [number, number, number];
+  bone: readonly [number, number, number];
+  sheathed: number;
+  specular: number;
+  steps: number;
+} = { muscle: [0.42, 0.27, 0.25], bone: [0.46, 0.36, 0.25], sheathed: 0.15, specular: 0.8, steps: 31 };
 
 /**
  * Surface texture (stages 2 + 3) from one small tileable 3D noise texture (detailNoise.ts: 8 noise cells per
@@ -113,13 +127,19 @@ export const DETAIL_FADE: [number, number] = [0.3, 0.7];
 export const BONE_SURFACE = {
   period: 0.008,
   pores: 0.24,
-  poreDarken: 0.14,
-  grain: 0.05,
-  depth: 0.00006,
+  poreDarken: 0.2,
+  grain: 0.07,
+  depth: 0.00008,
   /** Large, soft colour variation: brightness ± blotch, yellower/greyer ± warmth. */
   blotchPeriod: 0.07,
-  blotch: 0.07,
-  warmth: 0.06,
+  blotch: 0.1,
+  warmth: 0.07,
+  /** Medium scale, visible at normal zoom: uneven surface, brightness ± mid and brownish stains. */
+  midPeriod: 0.03,
+  mid: 0.045,
+  midDepth: 0.00022,
+  stain: '#cdb594',
+  stainMix: 0.45,
 };
 
 /**
@@ -138,29 +158,77 @@ export const SPONGY = {
 /**
  * Muscle fibres. The pipeline gives each muscle the two ends its fibres run between; every fibre is a circular
  * arc through both (a spindle: fibres bulge in the belly and converge into the tendons; fan-shaped muscles get a
- * far-away second end so their fibres fan out from the apex). The texture is the noise stretched along the fibres
- * (it changes `stretch` times as fast along them as across: 0.05 = 20× longer streaks), with thin darker seams
- * between fascicles. Muscles without ends (ring-shaped and
- * complex ones, connective tissue) get the `plain` texture.
+ * far-away second end so their fibres fan out from the apex). The shader averages the noise along that direction
+ * (`samples` steps of `step` noise cells), which draws streaks along the fibres. Muscles without ends (ring-shaped
+ * and complex ones, connective tissue) get a faint `plain` texture.
  */
 export const FIBRES = {
-  period: 0.012,
-  /** Upper bound of the convergence towards the ends (keeps the texture finite at the tips). */
-  converge: 4,
-  stretch: 0.05,
-  contrast: 0.1,
-  /** Darkening of the seams; they are about a pixel wide at any zoom (antialiased contour lines of the noise). */
-  seams: 0.08,
-  depth: 0.00004,
-  plain: { period: 0.03, contrast: 0.05 },
+  period: 0.009,
+  samples: 7,
+  step: 0.85,
+  /** Averaging flattens the noise; this brings its contrast back. */
+  gain: 2.5,
+  /** Fibre bundles: the same noise at this fraction of the frequency (wider streaks). */
+  bundle: 0.3,
+  /** Strength of bundles and fibres. */
+  weights: [0.85, 1.0] as [number, number],
+  /** Mix towards MUSCLE.pale in pale streaks, darkening in dark ones, and darkening on tendons. */
+  pale: 0.36,
+  dark: 0.42,
+  tendonGrain: 0.16,
+  /** How far the streaks push the tendon border. */
+  feather: 1.5,
+  depth: 0.00012,
+  plain: { contrast: 0.22 },
 };
 
 /**
- * Bone colour. The source paints bones a saturated tan; the viewer draws them in a paler ivory, closer to real bone
- * and to other anatomy atlases. Only structures with exactly the source bone colour change: teeth and cartilage of
- * the skeletal system keep their own colours.
+ * Display colours. The source uses signal colours (orange muscles, mint ligaments, cyan bursae, neon lymph nodes);
+ * the viewer draws natural tissue tones like the established anatomy atlases, keeping the teaching conventions
+ * (red arteries, blue veins, yellow nerves, green lymph nodes). Per system, by exact source colour; anything not
+ * listed keeps the source colour.
  */
-export const BONE = { system: 'skeletal', source: '#e7c397', color: '#ead9bb' };
+export const BONE_COLOR = '#d6cab5';
+const CARTILAGE_TISSUE = '#c6cbca';
+const LIGAMENT = '#ddd3c0';
+const FASCIA = '#cfc8bd';
+const TOOTH = '#ece5d6';
+export const PALETTE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  muscular: {
+    '#e76e57': '#9c453a', // muscle
+    '#f7e8e7': '#dfcbb8', // tendons
+    '#e7fffc': LIGAMENT, // retinacula, linea alba
+    '#b8dde7': FASCIA,
+    '#c5b5e7': '#c6c6c8', // tendon sheaths
+    '#23bacd': '#a7bfca', // bursae
+    '#d9cec7': CARTILAGE_TISSUE,
+  },
+  skeletal: { '#e7c397': BONE_COLOR, '#d9cec7': CARTILAGE_TISSUE, '#e2ccc6': TOOTH, '#d4ccb6': TOOTH },
+  joints: { '#e7fffc': LIGAMENT, '#d9cec7': CARTILAGE_TISSUE, '#c5b5e7': '#cbc7c6', '#d3ac59': '#d9b765' },
+  cardiovascular: {
+    '#e56f6f': '#b8322c', // arteries
+    '#7873e5': '#46639f', // veins
+    '#a783e5': '#6a68a8', // pulmonary arteries
+    '#e58597': '#c4525a', // pulmonary veins
+    '#e76e57': '#9c3b31', // heart muscle
+    '#d9cec7': LIGAMENT, // valves
+    '#e7fffc': LIGAMENT,
+  },
+  lymphoid: { '#62ff2b': '#7da653', '#e78c66': '#cf9a80', '#572900': '#6b2b30' },
+  nervous: { '#fbecc3': '#e6cf86', '#e7c397': BONE_COLOR },
+  visceral: {
+    '#572900': '#74352a', // liver, kidneys
+    '#e78c66': '#d69c79', // glands
+    '#e78c8c': '#cf8f82', // bowel
+    '#e7a39d': '#d59b95', // lungs
+    '#e7fffc': LIGAMENT,
+    '#d9cec7': CARTILAGE_TISSUE,
+    '#b8dde7': FASCIA,
+    '#cca7ce': '#cbb3bd', // bronchi
+    '#e79f4e': '#d3b070', // omenta
+    '#6d984e': '#5f7f45', // gallbladder
+  },
+};
 
 /**
  * Per-structure colour offset in the muscular system, seeded by the English name (= the Blender object name without
@@ -168,7 +236,7 @@ export const BONE = { system: 'skeletal', source: '#e7c397', color: '#ead9bb' };
  * scales the RGB values rather than the HSL lightness, which would saturate pale structures (e.g. the near-white
  * linea alba turns cyan).
  */
-export const MUSCLE_VARIATION = { system: 'muscular', hueDegrees: 4, brightness: 0.07 };
+export const MUSCLE_VARIATION = { system: 'muscular', hueDegrees: 2.5, brightness: 0.09 };
 
 /** 32-bit FNV-1a with a murmur3 finalizer (well mixed low and high halves). */
 function hash32(s: string): number {
@@ -206,9 +274,9 @@ export function variedColor(
 /** Base colour the viewer draws for a structure (sRGB hex). */
 export function structureColor(st: Pick<Structure, 'color' | 'system' | 'names' | 'id'>): string {
   if (!tissueLookEnabled() || !st.color) return st.color;
-  if (st.system === BONE.system && st.color === BONE.source) return BONE.color;
-  if (st.system !== MUSCLE_VARIATION.system) return st.color;
-  return variedColor(st.color, st.names?.en ?? st.id);
+  const color = PALETTE[st.system]?.[st.color] ?? st.color;
+  if (st.system !== MUSCLE_VARIATION.system) return color;
+  return variedColor(color, st.names?.en ?? st.id);
 }
 
 /** Which surface shader a chunk gets (materials.ts): by system, once its geometry carries `tissue`. */

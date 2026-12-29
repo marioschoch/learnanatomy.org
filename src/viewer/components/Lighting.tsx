@@ -1,6 +1,6 @@
 /**
  * Soft studio lighting: a procedural room environment (no network, PMREM once) for gentle specular shape,
- * a hemisphere fill, and key + fill lights that follow the camera (key upper left, fill lower right), so
+ * a hemisphere fill, and key, fill and rim lights that follow the camera (key upper left, fill lower right, rim behind), so
  * structures are lit the same from every side the student orbits to.
  */
 import { useEffect, useRef } from 'react';
@@ -18,6 +18,7 @@ export function Lighting() {
   const scene = useThree((s) => s.scene);
   const key = useRef<DirectionalLight>(null);
   const fill = useRef<DirectionalLight>(null);
+  const rim = useRef<DirectionalLight>(null);
 
   useEffect(() => {
     const pmrem = new PMREMGenerator(gl);
@@ -26,7 +27,7 @@ export function Lighting() {
     room.dispose();
     pmrem.dispose();
     scene.environment = env;
-    scene.environmentIntensity = 0.22;
+    scene.environmentIntensity = 0.3;
     return () => {
       if (scene.environment === env) scene.environment = null;
       env.dispose();
@@ -52,13 +53,22 @@ export function Lighting() {
       f.target.position.copy(l.target.position);
       f.target.updateMatrixWorld();
     }
+    // Rim light from behind the model, upper right: a thin bright edge that lifts the figure off the backdrop.
+    const r = rim.current;
+    if (r) {
+      r.position.copy(l.target.position).addScaledVector(_right, 2).addScaledVector(_up, 1.6);
+      r.position.addScaledVector(_fwd, -2.2);
+      r.target.position.copy(l.target.position);
+      r.target.updateMatrixWorld();
+    }
   }, -0.9);
 
   return (
     <>
-      <hemisphereLight args={['#f4f6ff', '#3d3631', 0.65]} />
+      <hemisphereLight args={['#f4f6ff', '#3d3631', 0.55]} />
       <directionalLight ref={key} intensity={3.1} color="#fff8ee" />
-      <directionalLight ref={fill} intensity={0.7} color="#e8eeff" />
+      <directionalLight ref={fill} intensity={0.55} color="#e8eeff" />
+      <directionalLight ref={rim} intensity={1.4} color="#f3f6ff" />
     </>
   );
 }

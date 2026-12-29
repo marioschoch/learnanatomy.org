@@ -21,7 +21,7 @@
  *  - tissue: tendon and cartilage faces mixed towards the tissue colour, with lower roughness
  *  - bone:   + baked occlusion, a bone surface texture (colour variation, grain, sparse pores, as bump) and
  *            spongy bone on cut faces
- *  - muscle: + baked occlusion and fibres (or a plain texture). The fibre field needs per-instance data (the two
+ *  - muscle: + the window over the abs (rectusWindow.ts), baked occlusion and fibres (or a plain texture). The fibre field needs per-instance data (the two
  *            fibre ends from the pipeline), read from a small float texture by instance id like BatchedMesh's own
  *            matrices; every muscle chunk therefore owns its pair (same program, own uniform).
  * The textures sample one small 3D noise texture (detailNoise.ts) in body space, so the pattern sticks to the
@@ -36,6 +36,8 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   RGBAFormat,
+  Vector2,
+  Vector4,
 } from 'three';
 import type { Data3DTexture, IUniform, Material, Plane, Side, Texture } from 'three';
 import { CELLS, createDetailNoise } from './detailNoise';
@@ -45,12 +47,15 @@ import {
   DETAIL_FADE,
   FIBRES,
   look,
+  MUSCLE,
   OCCLUSION,
+  SHEEN,
   SPONGY,
   TENDON,
   TISSUE_EDGE,
 } from './tissue';
 import type { Look, SurfaceKind } from './tissue';
+import { APONEUROSIS, RECTUS_LAYER, WINDOW_INSET } from './rectusWindow';
 
 /** Brightness of the flat cut colour relative to the structure colour. */
 export const CUT_SHADE = 0.68;
@@ -58,33 +63,41 @@ export const CUT_SHADE = 0.68;
 const glslFloat = (v: number) => v.toFixed(4);
 /** Lengths in metres need more digits (pore depth ≈ 6e-5). */
 const glslLength = (v: number) => v.toExponential(4);
+const glslVec3 = (r: number, g: number, b: number) =>
+  `vec3( ${glslFloat(r)}, ${glslFloat(g)}, ${glslFloat(b)} )`;
 function glslColor(hex: string): string {
   const c = new Color(hex); // linear working space, like the instance colours
-  return `vec3( ${glslFloat(c.r)}, ${glslFloat(c.g)}, ${glslFloat(c.b)} )`;
+  return glslVec3(c.r, c.g, c.b);
 }
 
 interface Features {
   tissue: boolean;
-  /** Darkening at full occlusion; 0 = baked occlusion off. */
-  occlusion: number;
+  /** Colour factor at full occlusion (linear RGB); null = baked occlusion off. */
+  occlusion: readonly [number, number, number] | null;
   bone: boolean;
   fibres: boolean;
+  /** Muscle chunks: the window over the abs and the aponeuroses of the flat abdominal muscles (rectusWindow.ts). */
+  layers: boolean;
 }
 
-const OCCLUSION_OF: Partial<Record<SurfaceKind, number>> = { bone: OCCLUSION.bone, muscle: OCCLUSION.muscle };
+const OCCLUSION_OF: Partial<Record<SurfaceKind, readonly [number, number, number]>> = {
+  bone: OCCLUSION.bone,
+  muscle: OCCLUSION.muscle,
+};
 
 function featuresOf(kind: SurfaceKind, l: Look): Features {
   return {
     tissue: kind !== 'plain',
-    occlusion: l.occlusion ? (OCCLUSION_OF[kind] ?? 0) : 0,
+    occlusion: l.occlusion ? (OCCLUSION_OF[kind] ?? null) : null,
     bone: kind === 'bone' && l.bone,
     fibres: kind === 'muscle' && l.fibres,
+    layers: kind === 'muscle',
   };
 }
 
 const programKey = (f: Features) =>
   f.tissue
-    ? `atlas-tissue-v2${f.occlusion ? '-occlusion' : ''}${f.bone ? '-bone' : ''}${f.fibres ? '-fibres' : ''}`
+    ? `atlas-tissue-v3${f.occlusion ? '-occlusion' : ''}${f.bone ? '-bone' : ''}${f.fibres ? '-fibres' : ''}${f.layers ? '-layers' : ''}`
     : 'atlas-cut-v1';
 
 // ------------------------------------------------------------------------------------------------ vertex
@@ -95,9 +108,31 @@ function vertexPars(f: Features): string {
     'attribute vec4 tissue;',
     'varying vec3 vTissue;',
     ...(f.bone ? ['varying vec3 vDetailPos;', 'varying vec3 vDetailOffset;'] : []),
-    ...(f.fibres ? ['uniform highp sampler2D fibreEnds;', 'varying vec4 vFibre;'] : []),
+    ...(f.layers ? [LAYER_VERTEX_PARS] : []),
+    ...(f.fibres ? ['varying vec4 vFibre;'] : []),
   ].join('\n');
 }
+
+const LAYER_VERTEX_PARS = /* glsl */ `uniform highp sampler2D fibreEnds;
+varying vec3 vBody;
+flat varying float vLayer;
+flat varying float vTint;`;
+
+/**
+ * Second texel w of the instance (createFibreEnds): whole part = layer code (0 = none, else see rectusWindow.ts),
+ * fraction = strength of its highlight tint.
+ */
+const LAYER_VERTEX = /* glsl */ `
+	vBody = position;
+	vLayer = 0.0;
+	vTint = 0.0;
+	#ifdef USE_BATCHING
+		int layerTexel = int( getIndirectIndex( gl_DrawID ) ) * 2 + 1;
+		int layerSize = textureSize( fibreEnds, 0 ).x;
+		vLayer = texelFetch( fibreEnds, ivec2( layerTexel % layerSize, layerTexel / layerSize ), 0 ).w;
+		vTint = fract( vLayer );
+		vLayer = floor( vLayer );
+	#endif`;
 
 const BONE_VERTEX = /* glsl */ `
 	vDetailPos = position;
@@ -108,37 +143,33 @@ const BONE_VERTEX = /* glsl */ `
 	#endif`;
 
 /**
- * Fibre field (tissue.ts FIBRES): the fibre through a point is the circular arc through both ends a and b in the
- * plane of the a–b axis and the point. With x along the axis from the midpoint, rho the distance from the axis and
- * h half the a–b distance, that arc's bulge m (largest distance from the axis) is the same all along it, so
- * r̂·m identifies the fibre. Scaling the radial vector to m and compressing x gives a coordinate in which the noise
- * is constant along fibres and stretched along them. w = 0 (no ends): plain texture in body space.
+ * Fibre direction (tissue.ts FIBRES): the fibre through a point is the circular arc through both ends a and b in
+ * the plane of the a–b axis and the point. With x along the axis from the midpoint, rho the distance from the axis
+ * and h half the a–b distance, that circle's centre lies at c on the rho axis, and the arc's tangent is
+ * perpendicular to the radius. It is laid flat onto the surface. w = 0 (no ends): no direction, plain texture.
  */
 const FIBRE_VERTEX = /* glsl */ `
-	vFibre = vec4( position, 0.0 );
+	vFibre = vec4( 0.0 );
 	#ifdef USE_BATCHING
-		int fibreTexel = int( getIndirectIndex( gl_DrawID ) ) * 2;
-		int fibreSize = textureSize( fibreEnds, 0 ).x;
-		vec4 fibreA = texelFetch( fibreEnds, ivec2( fibreTexel % fibreSize, fibreTexel / fibreSize ), 0 );
-		fibreTexel += 1;
-		vec4 fibreB = texelFetch( fibreEnds, ivec2( fibreTexel % fibreSize, fibreTexel / fibreSize ), 0 );
+		vec4 fibreA = texelFetch( fibreEnds, ivec2( ( layerTexel - 1 ) % layerSize, ( layerTexel - 1 ) / layerSize ), 0 );
 		if ( fibreA.w > 0.5 ) {
-			float fibreH = 0.5 * distance( fibreA.xyz, fibreB.xyz );
-			vec3 fibreAxis = ( fibreB.xyz - fibreA.xyz ) / max( 2.0 * fibreH, 1e-6 );
-			vec3 fibreRel = position - 0.5 * ( fibreA.xyz + fibreB.xyz );
+			vec3 fibreB = texelFetch( fibreEnds, ivec2( layerTexel % layerSize, layerTexel / layerSize ), 0 ).xyz;
+			float fibreH = 0.5 * distance( fibreA.xyz, fibreB );
+			vec3 fibreAxis = ( fibreB - fibreA.xyz ) / max( 2.0 * fibreH, 1e-6 );
+			vec3 fibreRel = position - 0.5 * ( fibreA.xyz + fibreB );
 			float fibreX = dot( fibreRel, fibreAxis );
 			vec3 fibreR = fibreRel - fibreX * fibreAxis;
 			float fibreRho = max( length( fibreR ), 1e-5 );
 			float fibreC = ( fibreX * fibreX + fibreRho * fibreRho - fibreH * fibreH ) / ( 2.0 * fibreRho );
-			float fibreS = sqrt( fibreH * fibreH + fibreC * fibreC );
-			float fibreM = fibreC > 0.0 ? fibreC + fibreS : fibreH * fibreH / ( fibreS - fibreC );
-			vFibre = vec4( fibreR * min( fibreM / fibreRho, ${glslFloat(FIBRES.converge)} ) + fibreAxis * ( fibreX * ${glslFloat(FIBRES.stretch)} ), 1.0 );
+			vec3 fibreT = normalize( fibreAxis * ( fibreRho - fibreC ) - fibreR * ( fibreX / fibreRho ) );
+			fibreT -= normal * dot( fibreT, normal );
+			vFibre = vec4( fibreT, 1.0 ) * smoothstep( 0.05, 0.3, length( fibreT ) );
 		}
 	#endif`;
 
 function vertexMain(f: Features): string {
   return `#include <begin_vertex>
-	vTissue = tissue.xyz;${f.bone ? BONE_VERTEX : ''}${f.fibres ? FIBRE_VERTEX : ''}`;
+	vTissue = tissue.xyz;${f.bone ? BONE_VERTEX : ''}${f.layers ? LAYER_VERTEX : ''}${f.fibres ? FIBRE_VERTEX : ''}`;
 }
 
 // ------------------------------------------------------------------------------------------------ fragment
@@ -150,8 +181,41 @@ function fragmentPars(f: Features): string {
     ...(f.bone || f.fibres ? ['uniform highp sampler3D detailNoise;'] : []),
     ...(f.bone ? ['varying vec3 vDetailPos;', 'varying vec3 vDetailOffset;'] : []),
     ...(f.fibres ? ['varying vec4 vFibre;'] : []),
+    ...(f.layers ? [LAYER_FRAGMENT_PARS] : []),
   ].join('\n');
 }
+
+/**
+ * The window over the abs (rectusWindow.ts): x = distance to the rectus outline in metres (positive inside),
+ * y = depth behind which nothing is removed. `sheathOpen` says per body side (x = left, y = right) whether the
+ * rectus is visible.
+ */
+const LAYER_FRAGMENT_PARS = /* glsl */ `uniform highp sampler2D rectusWindow;
+uniform vec4 rectusFrame;
+uniform vec2 sheathOpen;
+varying vec3 vBody;
+flat varying float vLayer;
+flat varying float vTint;
+vec2 rectusAt( vec3 p ) {
+	return texture2D( rectusWindow, ( p.xy - rectusFrame.xy ) * rectusFrame.zw ).xy * vec2( 0.01, 1.0 );
+}`;
+
+const WINDOW_DISCARD = /* glsl */ `
+	bool sheath = vLayer > 0.5 && vLayer < ${glslFloat(RECTUS_LAYER - 0.5)};
+	vec2 rectusMap = sheath ? rectusAt( vBody ) : vec2( 0.0 );
+	if ( sheath && ( vBody.x > 0.0 ? sheathOpen.x : sheathOpen.y ) > 0.5 && rectusMap.x > ${glslFloat(WINDOW_INSET)} && vBody.z > rectusMap.y ) discard;`;
+
+const aponeurosisVec = (a: (typeof APONEUROSIS)[number]) => glslVec3(a.width, a.soft, a.below);
+/** Muscle belly → aponeurosis of the three flat abdominal muscles. */
+const APONEUROSIS_MASK = /* glsl */ `
+	if ( sheath ) {
+		vec3 apon = vLayer < 1.5 ? ${aponeurosisVec(APONEUROSIS[0])}
+			: vLayer < 2.5 ? ${aponeurosisVec(APONEUROSIS[1])}
+			: ${aponeurosisVec(APONEUROSIS[2])};
+		float flatTendon = smoothstep( - apon.x - apon.y, - apon.x, rectusMap.x );
+		flatTendon = max( flatTendon, 1.0 - smoothstep( apon.z - 0.02, apon.z + 0.015, vBody.y ) );
+		tissueRaw.x = max( tissueRaw.x, vBody.z > 0.0 ? flatTendon : 0.0 );
+	}`;
 
 /**
  * The detail is computed only where it is visible: the texture lookups sit in a branch on the fade, so they take
@@ -207,72 +271,148 @@ vec3 spongyCut( vec3 base ) {
 #endif
 `;
 
-const TISSUE_COLOR = /* glsl */ `
+const TISSUE_RAW = /* glsl */ `
 	// Cut faces show the structure colour: the tissue under this pixel is the far side's, not the cut's.
 	vec3 cutBase = diffuseColor.rgb;
-	// Tendon (x) and cartilage (y) faces of the source → pale tissue colour (see tissue.ts).
-	vec2 tissueMask = smoothstep( ${glslFloat(TISSUE_EDGE[0])}, ${glslFloat(TISSUE_EDGE[1])}, vTissue.xy );
-	diffuseColor.rgb = mix( diffuseColor.rgb, ${glslColor(TENDON.color)}, tissueMask.x * ${glslFloat(TENDON.mix)} );
-	diffuseColor.rgb = mix( diffuseColor.rgb, ${glslColor(CARTILAGE.color)}, tissueMask.y * ${glslFloat(CARTILAGE.mix)} );
-	float detailHeight = 0.0;`;
+	float detailHeight = 0.0;
+	vec2 tissueRaw = vTissue.xy;`;
 
-const occlusionColor = (strength: number) => /* glsl */ `
-	// Baked creases and hollows (_TISSUE B).
-	float occlusion = min( vTissue.z * ${glslFloat(255 / OCCLUSION.steps)}, 1.0 );
-	diffuseColor.rgb *= 1.0 - occlusion * ${glslFloat(strength)};`;
+const tissueColor = (f: Features) => /* glsl */ `
+	// Tendon (x) and cartilage (y) faces of the source → pale tissue colour (see tissue.ts).
+	vec2 tissueMask = smoothstep( ${glslFloat(TISSUE_EDGE[0])}, ${glslFloat(TISSUE_EDGE[1])}, tissueRaw );
+	diffuseColor.rgb = mix( diffuseColor.rgb, ${glslColor(TENDON.color)}, tissueMask.x * ${glslFloat(TENDON.mix)}${f.layers ? ' * ( 1.0 - vTint )' : ''} );
+	diffuseColor.rgb = mix( diffuseColor.rgb, ${glslColor(CARTILAGE.color)}, tissueMask.y * ${glslFloat(CARTILAGE.mix)} );`;
+
+const occlusionColor = (f: Features) => /* glsl */ `
+	// Baked creases and hollows (_TISSUE B), tinted: light that reaches a crease has bounced off the same tissue.
+	float occlusion = min( vTissue.z * ${glslFloat(255 / OCCLUSION.steps)}, 1.0 );${
+    f.layers
+      ? /* glsl */ `
+	// The bake saw the contents of the rectus sheath under the closed sheath; the window shows them in the open.
+	if ( vLayer > ${glslFloat(RECTUS_LAYER - 0.5)} ) occlusion *= ${glslFloat(OCCLUSION.sheathed)};`
+      : ''
+  }
+	diffuseColor.rgb *= mix( vec3( 1.0 ), ${glslVec3(...f.occlusion!)}, occlusion );`;
 
 const BONE_COLOR = /* glsl */ `
 	{
-		// Bone surface (tissue.ts BONE_SURFACE): soft colour variation, fine grain and sparse pores (cartilage stays smooth).
+		// Bone surface (tissue.ts BONE_SURFACE): soft colour variation and stains, uneven surface, fine grain and
+		// sparse pores (cartilage stays smooth).
 		vec4 coarse = texture( detailNoise, vDetailPos / ${glslLength(BONE_SURFACE.blotchPeriod)} + vec3( 0.31, 0.47, 0.13 ) );
 		float warm = ( coarse.g - 0.5 ) * ${glslFloat(2 * BONE_SURFACE.warmth)};
 		diffuseColor.rgb *= ( 1.0 + ( coarse.r - 0.5 ) * ${glslFloat(2 * BONE_SURFACE.blotch)} ) * vec3( 1.0 + 0.5 * warm, 1.0, 1.0 - warm );
+		float bony = 1.0 - tissueMask.y;
+		vec3 midQ = vDetailPos / ${glslLength(BONE_SURFACE.midPeriod)} + vec3( 0.71, 0.19, 0.43 );
+		vec3 midQx = dFdx( midQ );
+		vec3 midQy = dFdy( midQ );
+		float midDetail = detailFade( detailCells( midQx, midQy ) ) * bony;
+		if ( midDetail > 0.0 ) {
+			vec4 mid = textureGrad( detailNoise, midQ, midQx, midQy );
+			float stain = smoothstep( 0.45, 0.8, 0.45 * mid.g + 0.55 * coarse.r ) * midDetail;
+			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ${glslColor(BONE_SURFACE.stain)}, stain * ${glslFloat(BONE_SURFACE.stainMix)} );
+			diffuseColor.rgb *= 1.0 + ( mid.r - 0.5 ) * midDetail * ${glslFloat(2 * BONE_SURFACE.mid)};
+			detailHeight = ( mid.r - 0.5 ) * midDetail * ${glslLength(BONE_SURFACE.midDepth)};
+		}
 		vec3 boneQ = vDetailPos / ${glslLength(BONE_SURFACE.period)};
 		vec3 boneQx = dFdx( boneQ );
 		vec3 boneQy = dFdy( boneQ );
-		float boneDetail = detailFade( detailCells( boneQx, boneQy ) ) * ( 1.0 - tissueMask.y );
+		float boneDetail = detailFade( detailCells( boneQx, boneQy ) ) * bony;
 		if ( boneDetail > 0.0 ) {
 			vec4 fine = textureGrad( detailNoise, boneQ, boneQx, boneQy );
 			float pore = ( 1.0 - smoothstep( ${glslFloat(BONE_SURFACE.pores * 0.5)}, ${glslFloat(BONE_SURFACE.pores)}, fine.b ) ) * boneDetail;
 			float grain = ( fine.r - 0.5 ) * boneDetail;
 			diffuseColor.rgb *= ( 1.0 - pore * ${glslFloat(BONE_SURFACE.poreDarken)} ) * ( 1.0 + grain * ${glslFloat(2 * BONE_SURFACE.grain)} );
-			detailHeight = ( grain - pore ) * ${glslLength(BONE_SURFACE.depth)};
+			detailHeight += ( grain - pore ) * ${glslLength(BONE_SURFACE.depth)};
 		}
 	}`;
 
-const FIBRE_COLOR = /* glsl */ `
+/**
+ * Streaks along the fibre direction from the vertex shader (tissue.ts FIBRES): the noise averaged over a short
+ * line along the fibre, so the streaks follow the surface of any muscle, flat or round (line integral
+ * convolution). Two scales that fade out one by one when zooming out: fibre bundles stay visible on the whole
+ * body, single fibres only close up. Computed before the tendon mask, which they feather.
+ */
+const FIBRE_FUNCTIONS = /* glsl */ `
+// Noise axes turned away from the body axes: fibres that run along the noise lattice would show it as dotted rows.
+const mat3 fibreTurn = mat3( 0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6 );
+float fibreStreak( vec3 q, vec3 qx, vec3 qy, vec3 along ) {
+	float sum = 0.0;
+	for ( int i = 0; i < ${FIBRES.samples}; i ++ ) {
+		vec4 n = textureGrad( detailNoise, q + along * ( float( i ) - ${glslFloat((FIBRES.samples - 1) / 2)} ), qx, qy );
+		sum += n.r;
+	}
+	return ( sum / ${glslFloat(FIBRES.samples)} - 0.5 ) * ${glslFloat(FIBRES.gain)};
+}
+`;
+const FIBRE_FIELD = /* glsl */ `
+	float fibreW = min( length( vFibre.xyz ) * 4.0, 1.0 ) * step( 0.01, vFibre.w );
+	float streak = 0.0;
 	{
-		// Muscle fibres along the field from the vertex shader (tissue.ts FIBRES); w = 0: plain texture.
-		float fibreW = vFibre.w;
-		vec3 fibreQ = vFibre.xyz / mix( ${glslLength(FIBRES.plain.period)}, ${glslLength(FIBRES.period)}, fibreW );
+		vec3 fibreDir = fibreW > 0.0 ? fibreTurn * normalize( vFibre.xyz ) : vec3( 0.0 );
+		vec3 fibreQ = fibreTurn * vBody / ${glslLength(FIBRES.period)};
 		vec3 fibreQx = dFdx( fibreQ );
 		vec3 fibreQy = dFdy( fibreQ );
 		float fibreCells = detailCells( fibreQx, fibreQy );
-		float fibreDetail = detailFade( fibreCells ) * ( 1.0 - 0.5 * tissueMask.x );
-		if ( fibreDetail > 0.0 ) {
-			float n1 = textureGrad( detailNoise, fibreQ, fibreQx, fibreQy ).r;
-			float n2 = textureGrad( detailNoise, fibreQ * 2.0 + vec3( 0.37, 0.11, 0.73 ), fibreQx * 2.0, fibreQy * 2.0 ).g;
-			float streak = mix( n1, 0.7 * n1 + 0.3 * n2, fibreW ) - 0.5;
-			// Seams: the noise's 0.5 contour, about a pixel wide (the noise changes ≈ 0.6 per cell).
-			float seam = fibreW * ( 1.0 - smoothstep( 0.0, fibreCells, abs( n1 - 0.5 ) ) );
-			float contrast = mix( ${glslFloat(FIBRES.plain.contrast)}, ${glslFloat(FIBRES.contrast)}, fibreW );
-			diffuseColor.rgb *= 1.0 + fibreDetail * ( streak * 2.0 * contrast - seam * ${glslFloat(FIBRES.seams)} );
-			detailHeight = fibreDetail * fibreW * ( streak - 0.5 * seam ) * ${glslLength(FIBRES.depth)};
+		float bundleFade = detailFade( fibreCells * ${glslFloat(FIBRES.bundle)} );
+		if ( bundleFade > 0.0 ) {
+			vec3 along = fibreDir * ${glslFloat(FIBRES.step / CELLS)};
+			streak = fibreStreak( fibreQ * ${glslFloat(FIBRES.bundle)} + vec3( 0.13, 0.57, 0.29 ), fibreQx * ${glslFloat(FIBRES.bundle)}, fibreQy * ${glslFloat(FIBRES.bundle)}, along ) * bundleFade * ${glslFloat(FIBRES.weights[0])};
+			float fibreDetail = detailFade( fibreCells ) * fibreW * ( 1.0 - 0.7 * smoothstep( 0.9, 1.0, tissueRaw.x ) );
+			if ( fibreDetail > 0.0 ) {
+				float fine = fibreStreak( fibreQ, fibreQx, fibreQy, along ) * ${glslFloat(FIBRES.weights[1])} * fibreDetail;
+				streak += fine;
+				detailHeight = fine * ${glslLength(FIBRES.depth)};
+			}
 		}
 	}`;
 
+/** The belly runs out into its tendon in streaks instead of along a smooth line. */
+const FIBRE_FEATHER = /* glsl */ `
+	tissueRaw.x = clamp( tissueRaw.x + streak * ${glslFloat(FIBRES.feather)} * 4.0 * tissueRaw.x * ( 1.0 - tissueRaw.x ), 0.0, 1.0 );`;
+
+const FIBRE_COLOR = /* glsl */ `
+	{
+		// Pale connective tissue between dark red fibres; on tendons and pale structures only a faint grain.
+		float belly = clamp( ( diffuseColor.r - diffuseColor.g ) * 4.0, 0.0, 1.0 ) * ( 1.0 - tissueMask.x );
+		float amount = mix( ${glslFloat(FIBRES.plain.contrast)}, 1.0, fibreW );
+		float pale = smoothstep( 0.0, 0.42, streak ) * amount;
+		float dark = smoothstep( 0.0, 0.42, - streak ) * amount;
+		diffuseColor.rgb = mix( diffuseColor.rgb, ${glslColor(MUSCLE.pale)}, pale * belly * ${glslFloat(FIBRES.pale)} );
+		diffuseColor.rgb *= 1.0 - dark * mix( ${glslFloat(FIBRES.tendonGrain)}, ${glslFloat(FIBRES.dark)}, belly );
+	}`;
+
 function colorChunk(f: Features): string {
-  return `#include <color_fragment>${TISSUE_COLOR}${f.occlusion ? occlusionColor(f.occlusion) : ''}${
-    f.bone ? BONE_COLOR : ''
-  }${f.fibres ? FIBRE_COLOR : ''}`;
+  return [
+    f.layers ? WINDOW_DISCARD : '',
+    '\n\t#include <color_fragment>',
+    TISSUE_RAW,
+    f.layers ? APONEUROSIS_MASK : '',
+    f.fibres ? FIBRE_FIELD + FIBRE_FEATHER : '',
+    tissueColor(f),
+    f.fibres ? FIBRE_COLOR : '',
+    f.bone ? BONE_COLOR : '',
+    f.occlusion ? occlusionColor(f) : '',
+  ].join('');
 }
 
-const TISSUE_ROUGHNESS = /* glsl */ `#include <roughnessmap_fragment>
+const tissueRoughness = (f: Features) => /* glsl */ `#include <roughnessmap_fragment>${
+  f.layers
+    ? `
+	roughnessFactor = ${glslFloat(MUSCLE.roughness)};`
+    : ''
+}
 	roughnessFactor = mix( roughnessFactor, ${glslFloat(TENDON.roughness)}, tissueMask.x );
 	roughnessFactor = mix( roughnessFactor, ${glslFloat(CARTILAGE.roughness)}, tissueMask.y );`;
 
-const DETAIL_NORMAL = /* glsl */ `#include <normal_fragment_maps>
+const DETAIL_NORMAL = /* glsl */ `
 	normal = detailNormal( - vViewPosition, normal, detailHeight, faceDirection );`;
+
+/** Thin fascia over the muscles: surfaces turn paler towards the silhouette (tissue.ts SHEEN). */
+const FASCIA_SHEEN = /* glsl */ `
+	{
+		float facing = clamp( dot( normalize( vViewPosition ), normal ), 0.0, 1.0 );
+		diffuseColor.rgb = mix( diffuseColor.rgb, ${glslColor(SHEEN.color)}, pow( 1.0 - facing, ${glslFloat(SHEEN.power)} ) * ${glslFloat(SHEEN.mix)} );
+	}`;
 
 const occlusionSpecular = /* glsl */ `#include <aomap_fragment>
 	reflectedLight.directSpecular *= 1.0 - occlusion * ${glslFloat(OCCLUSION.specular)};
@@ -306,12 +446,16 @@ function atlasShader<T extends Material>(m: T, f: Features, uniforms: Record<str
       let frag = shader.fragmentShader
         .replace('#include <common>', fragmentPars(f))
         .replace('#include <color_fragment>', colorChunk(f))
-        .replace('#include <roughnessmap_fragment>', TISSUE_ROUGHNESS);
+        .replace('#include <roughnessmap_fragment>', tissueRoughness(f));
       if (f.bone || f.fibres) {
-        frag = frag
-          .replace('void main() {', `${DETAIL_FUNCTIONS}${f.bone ? SPONGY_FUNCTIONS : ''}void main() {`)
-          .replace('#include <normal_fragment_maps>', DETAIL_NORMAL);
+        frag = frag.replace(
+          'void main() {',
+          `${DETAIL_FUNCTIONS}${f.bone ? SPONGY_FUNCTIONS : ''}${f.fibres ? FIBRE_FUNCTIONS : ''}void main() {`,
+        );
       }
+      const normal = `${f.bone || f.fibres ? DETAIL_NORMAL : ''}${f.layers ? FASCIA_SHEEN : ''}`;
+      if (normal)
+        frag = frag.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${normal}`);
       if (f.occlusion) frag = frag.replace('#include <aomap_fragment>', occlusionSpecular);
       shader.fragmentShader = frag;
     }
@@ -322,15 +466,35 @@ function atlasShader<T extends Material>(m: T, f: Features, uniforms: Record<str
   return m;
 }
 
+/** Depth pre-pass of a muscle chunk: the same window, or the sheath would hide the rectus from the colour pass. */
+function windowedPrepass(m: MeshBasicMaterial, uniforms: Record<string, IUniform>): MeshBasicMaterial {
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${LAYER_VERTEX_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${LAYER_VERTEX}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${LAYER_FRAGMENT_PARS}`)
+      .replace('#include <color_fragment>', `${WINDOW_DISCARD}\n\t#include <color_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'atlas-prepass-layers-v1';
+  return m;
+}
+
 /**
- * Per-instance fibre ends of a muscle chunk, read by the vertex shader by instance id: texel 2i = (a, 1),
- * texel 2i + 1 = (b, 0); zeros for instances without ends (plain texture).
+ * Per-instance data of a muscle chunk, read by the vertex shader by instance id: texel 2i = (a, 1),
+ * texel 2i + 1 = (b, layer) with the fibre ends a and b; zeros for instances without ends (plain texture).
+ * `layers`: rectusWindow.ts layer code per instance; `setInstanceTint` adds the highlight strength to it.
  */
-export function createFibreEnds(ends: readonly (readonly number[] | undefined)[]): DataTexture {
+export function createFibreEnds(
+  ends: readonly (readonly number[] | undefined)[],
+  layers: readonly number[] = [],
+): DataTexture {
   const size = Math.max(1, Math.ceil(Math.sqrt(ends.length * 2)));
   const data = new Float32Array(size * size * 4);
   ends.forEach((e, i) => {
     if (e?.length === 6) data.set([e[0]!, e[1]!, e[2]!, 1, e[3]!, e[4]!, e[5]!, 0], i * 8);
+    data[i * 8 + 7] = layers[i] ?? 0;
   });
   const tex = new DataTexture(data, size, size, RGBAFormat, FloatType);
   tex.name = 'atlas-fibre-ends';
@@ -338,10 +502,37 @@ export function createFibreEnds(ends: readonly (readonly number[] | undefined)[]
   return tex;
 }
 
-/** Colour-pass materials of one surface kind. */
+/** Highlight strength (0..1) of an instance, so that its pale tendons take the tint as well. */
+export function setInstanceTint(tex: DataTexture, instanceId: number, layer: number, tint: number): void {
+  const data = tex.image.data as Float32Array;
+  const value = Math.fround(layer + Math.min(tint, 0.99));
+  if (data[instanceId * 8 + 7] === value) return;
+  data[instanceId * 8 + 7] = value;
+  tex.needsUpdate = true;
+}
+
+/** Materials of one surface kind. */
 export interface SurfacePair {
   readonly opaque: MeshStandardMaterial;
   readonly transparent: MeshStandardMaterial;
+  readonly prepass: MeshBasicMaterial;
+}
+
+/** Uniforms of a muscle chunk's window over the abs; the chunk updates `sheathOpen.value` in place. */
+export interface LayerUniforms extends Record<string, IUniform> {
+  rectusWindow: IUniform<Texture | null>;
+  /** Grid origin (x, y) and 1 / grid size. */
+  rectusFrame: IUniform<Vector4>;
+  /** Rectus visible: x = left, y = right side of the body. */
+  sheathOpen: IUniform<Vector2>;
+}
+
+export function createLayerUniforms(): LayerUniforms {
+  return {
+    rectusWindow: { value: null },
+    rectusFrame: { value: new Vector4(0, 0, 1, 1) },
+    sheathOpen: { value: new Vector2(0, 0) },
+  };
 }
 
 export class AtlasMaterials {
@@ -357,11 +548,15 @@ export class AtlasMaterials {
   private noise: Data3DTexture | null = null;
 
   constructor(private readonly lookOf: () => Look = look) {
+    this.depthPrepass = this.createPrepass();
     const plain = this.createPair('plain');
     this.shared.set('plain', plain);
     this.opaque = plain.opaque;
     this.transparent = plain.transparent;
-    this.depthPrepass = new MeshBasicMaterial({
+  }
+
+  private createPrepass(): MeshBasicMaterial {
+    const m = new MeshBasicMaterial({
       colorWrite: false,
       depthWrite: true,
       // In the transparent list, so it is ordered between layers by renderOrder (an opaque pre-pass would run
@@ -373,14 +568,16 @@ export class AtlasMaterials {
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
-    this.depthPrepass.name = 'atlas-depth-prepass';
+    m.name = 'atlas-depth-prepass';
+    m.side = this.planes.length > 0 ? DoubleSide : FrontSide;
+    return m;
   }
 
-  private createPair(kind: SurfaceKind, fibreEnds?: Texture): SurfacePair {
+  private createPair(kind: SurfaceKind, fibreEnds?: Texture, layers = createLayerUniforms()): SurfacePair {
     const f = featuresOf(kind, this.lookOf());
     const uniforms: Record<string, IUniform> = {};
     if (f.bone || f.fibres) uniforms.detailNoise = { value: (this.noise ??= createDetailNoise()) };
-    if (f.fibres) uniforms.fibreEnds = { value: fibreEnds ?? null };
+    if (f.layers) Object.assign(uniforms, layers, { fibreEnds: { value: fibreEnds ?? null } });
     const side = this.planes.length > 0 ? DoubleSide : FrontSide;
     const common = { color: 0xffffff, roughness: 0.55, metalness: 0, clippingPlanes: this.planes, side };
     const suffix = kind === 'plain' ? '' : `-${kind}`;
@@ -392,21 +589,22 @@ export class AtlasMaterials {
       uniforms,
     );
     transparent.name = `atlas-transparent${suffix}`;
-    return { opaque, transparent };
+    const prepass = f.layers ? windowedPrepass(this.createPrepass(), uniforms) : this.depthPrepass;
+    return { opaque, transparent, prepass };
   }
 
-  /** Whether chunks of this kind need their own fibre-ends texture (createFibreEnds) for `surfaces`. */
-  needsFibreEnds(kind: SurfaceKind): boolean {
-    return featuresOf(kind, this.lookOf()).fibres;
+  /** Whether chunks of this kind need their own per-instance texture (createFibreEnds) for `surfaces`. */
+  needsInstanceData(kind: SurfaceKind): boolean {
+    return featuresOf(kind, this.lookOf()).layers;
   }
 
   /**
-   * Colour-pass materials for a chunk. Kinds with fibres get a new pair bound to the chunk's `fibreEnds`; the chunk
-   * owns it and frees it with `release`. Every other kind shares one pair.
+   * Materials for a chunk. Muscle chunks get a new pair bound to their `fibreEnds` and `layers`; the chunk owns it
+   * and frees it with `release`. Every other kind shares one pair.
    */
-  surfaces(kind: SurfaceKind, fibreEnds?: Texture): SurfacePair {
-    if (this.needsFibreEnds(kind)) {
-      const pair = this.createPair(kind, fibreEnds);
+  surfaces(kind: SurfaceKind, fibreEnds?: Texture, layers?: LayerUniforms): SurfacePair {
+    if (this.needsInstanceData(kind)) {
+      const pair = this.createPair(kind, fibreEnds, layers);
       this.owned.add(pair);
       return pair;
     }
@@ -423,11 +621,13 @@ export class AtlasMaterials {
     if (!this.owned.delete(pair)) return;
     pair.opaque.dispose();
     pair.transparent.dispose();
+    pair.prepass.dispose();
   }
 
   get all(): Material[] {
     const out: Material[] = [];
-    for (const p of [...this.shared.values(), ...this.owned]) out.push(p.opaque, p.transparent);
+    for (const p of this.shared.values()) out.push(p.opaque, p.transparent);
+    for (const p of this.owned) out.push(p.opaque, p.transparent, p.prepass);
     out.push(this.depthPrepass);
     return out;
   }

@@ -2,11 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Color, ShaderLib, SRGBColorSpace } from 'three';
 import type { HSL, Material, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { CELLS, createDetailNoise, NOISE_SIZE } from './detailNoise';
-import { AtlasMaterials, createFibreEnds } from './materials';
+import { AtlasMaterials, createFibreEnds, setInstanceTint } from './materials';
 import {
-  BONE,
+  BONE_COLOR,
   look,
   MUSCLE_VARIATION,
+  PALETTE,
   resetLook,
   structureColor,
   surfaceKind,
@@ -54,42 +55,39 @@ describe('tissue look', () => {
     const names = ['Biceps brachii', 'Brachialis', 'Deltoid', 'Triceps brachii', 'Sartorius', 'Gracilis'];
     const colours = new Set(names.map((n) => structureColor(muscle(n, n))));
     expect(colours.size).toBe(names.length);
-    const base = hsl(MUSCLE);
+    const base = hsl(PALETTE.muscular![MUSCLE]!);
     for (const hex of colours) {
       const c = hsl(hex);
       const dh = Math.abs(c.h - base.h) * 360;
       // + 8-bit rounding of the hex colour
       expect(Math.min(dh, 360 - dh)).toBeLessThanOrEqual(MUSCLE_VARIATION.hueDegrees + 1);
-      expect(Math.abs(valueOf(hex) / valueOf(MUSCLE) - 1)).toBeLessThanOrEqual(
+      expect(Math.abs(valueOf(hex) / valueOf(PALETTE.muscular![MUSCLE]!) - 1)).toBeLessThanOrEqual(
         MUSCLE_VARIATION.brightness + 0.01,
       );
     }
     // Pale structures of the muscular system stay pale (no extra saturation), e.g. the linea alba (#e7fffc).
     for (const n of names) {
       const pale = structureColor({ id: n, system: 'muscular', color: '#e7fffc', names: { en: n } });
-      expect(chromaOf(pale)).toBeLessThanOrEqual(chromaOf('#e7fffc') + 0.01);
+      expect(chromaOf(pale)).toBeLessThanOrEqual(chromaOf(PALETTE.muscular!['#e7fffc']!) + 0.02);
     }
   });
 
   it('draws bones in the bone colour, leaves other colours alone and is off with ?look=plain', () => {
     withLook('/?look=3');
-    const femur = { id: 'femur-l', system: 'skeletal', color: BONE.source, names: { en: 'Femur' } };
-    expect(structureColor(femur)).toBe(BONE.color);
-    const canine = {
-      id: 'lower-canine-l',
-      system: 'skeletal',
-      color: '#d4ccb6',
-      names: { en: 'Lower canine' },
-    };
-    expect(structureColor(canine)).toBe('#d4ccb6');
+    const femur = { id: 'femur-l', system: 'skeletal', color: '#e7c397', names: { en: 'Femur' } };
+    expect(structureColor(femur)).toBe(BONE_COLOR);
+    // By system and exact source colour; colours without an entry stay.
     expect(
-      structureColor({ id: 'liver', system: 'visceral', color: BONE.source, names: { en: 'Liver' } }),
-    ).toBe(BONE.source);
+      structureColor({ id: 'liver', system: 'visceral', color: '#e7c397', names: { en: 'Liver' } }),
+    ).toBe('#e7c397');
+    expect(
+      structureColor({ id: 'x-l', system: 'cardiovascular', color: '#7873e5', names: { en: 'X vein' } }),
+    ).toBe(PALETTE.cardiovascular!['#7873e5']);
     expect(tissueLookEnabled()).toBe(true);
     withLook('/?look=plain');
     expect(tissueLookEnabled()).toBe(false);
     expect(structureColor(muscle('biceps-brachii-l', 'Biceps brachii'))).toBe(MUSCLE);
-    expect(structureColor(femur)).toBe(BONE.source);
+    expect(structureColor(femur)).toBe('#e7c397');
   });
 
   it('picks the stage from ?look= and leaves the textures out on weak devices', () => {
@@ -128,7 +126,11 @@ describe('tissue look', () => {
   it('patches only the tissue materials: attribute, colour mix, roughness (cut faces everywhere)', () => {
     const m = new AtlasMaterials(() => FULL);
     const tissue = m.surfaces('tissue');
-    expect(m.surfaces('plain')).toEqual({ opaque: m.opaque, transparent: m.transparent });
+    expect(m.surfaces('plain')).toEqual({
+      opaque: m.opaque,
+      transparent: m.transparent,
+      prepass: m.depthPrepass,
+    });
     expect(m.surfaces('tissue')).toBe(tissue);
     expect(tissue.transparent.depthWrite).toBe(false);
     expect(tissue.opaque.customProgramCacheKey()).not.toBe(m.opaque.customProgramCacheKey());
@@ -186,8 +188,8 @@ describe('tissue look', () => {
 
   it('gives every muscle chunk its own pair bound to its fibre ends', () => {
     const m = new AtlasMaterials(() => FULL);
-    expect(m.needsFibreEnds('muscle')).toBe(true);
-    expect(m.needsFibreEnds('bone')).toBe(false);
+    expect(m.needsInstanceData('muscle')).toBe(true);
+    expect(m.needsInstanceData('bone')).toBe(false);
     const endsA = createFibreEnds([[0, 1, 0, 0, 1.2, 0], undefined]);
     const endsB = createFibreEnds([undefined]);
     const a = m.surfaces('muscle', endsA);
@@ -199,6 +201,11 @@ describe('tissue look', () => {
     expect(s.uniforms.fibreEnds?.value).toBe(endsA);
     expect(s.vertexShader).toContain('getIndirectIndex( gl_DrawID )');
     expect(s.fragmentShader).toContain('varying vec4 vFibre;');
+    // The depth pre-pass cuts the same window over the abs as the colour pass.
+    const pre = compiled(a.prepass);
+    for (const shader of [s, pre]) expect(shader.fragmentShader).toContain('discard;');
+    expect(pre.uniforms.sheathOpen).toBe(s.uniforms.sheathOpen);
+    expect(m.surfaces('bone').prepass).toBe(m.depthPrepass);
     m.release(a);
     expect(m.all).not.toContain(a.opaque);
     m.release(m.surfaces('tissue')); // shared: no-op
@@ -216,6 +223,15 @@ describe('tissue look', () => {
     expect([...data.slice(8, 16)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     expect([...data.slice(16, 24)]).toEqual([7, 8, 9, 1, 10, 11, 12, 0]);
     tex.dispose();
+    // The last value carries the layer code (whole part) and the highlight strength (fraction).
+    const layered = createFibreEnds([undefined, [1, 2, 3, 4, 5, 6]], [4, 1]);
+    const d = layered.image.data as Float32Array;
+    expect([d[7], d[15]]).toEqual([4, 1]);
+    setInstanceTint(layered, 1, 1, 0.5);
+    expect(d[15]).toBe(1.5);
+    setInstanceTint(layered, 1, 1, 0);
+    expect(d[15]).toBe(1);
+    layered.dispose();
   });
 
   it('builds a tileable, mipmapped 3D noise texture', () => {

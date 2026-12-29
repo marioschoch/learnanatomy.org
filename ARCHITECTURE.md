@@ -249,15 +249,25 @@ segments, which repeat the liver's volume). The quiz never asks them.
   `structureId → { mesh, instanceId }`. Visibility `setVisibleAt`, colour/highlight `setColorAt` (Vector4 allows
   per-instance alpha), explode `setMatrixAt`. Draw calls ≈ number of visible chunks (+ pre-passes).
 - **Tissue look** (`core/tissue.ts`, `core/materials.ts`): chunks with a `tissue` attribute use the materials of
-  their surface kind instead of the plain shaders. Stage 1: tendons mixed towards off-white, cartilage towards
-  bluish white, lower roughness; muscular structures get a slight hue/lightness offset seeded by `names.en`
-  (left = right). Stage 2: baked occlusion (B) darkens creases and hollows; bones get a texture from one 32³
-  tileable 3D noise texture (`core/detailNoise.ts`, sampled in body space: colour variation, grain, sparse pores
-  as bump) and spongy bone on cut faces. Stage 3: muscle fibres — the vertex shader turns the muscle's fibre ends
-  (a per-chunk float texture read by instance id, so muscle chunks own their material pair) into a coordinate
-  that is constant along circular arcs through both ends, and the fragment shader stretches the noise along it.
-  Detail fades out once its noise cells shrink below a few pixels (and its texture lookups are skipped); weak
-  devices (deviceMemory < 4 or < 4 cores) get stages 1–2 without the textures.
+  their surface kind instead of the plain shaders. Source colours are mapped to natural tissue tones per system
+  (`PALETTE`; red arteries, blue veins, yellow nerves and green nodes stay). Stage 1: tendons mixed towards cream,
+  cartilage towards bluish white, lower roughness; muscular structures get a slight hue/lightness offset seeded by
+  `names.en` (left = right). Stage 2: baked occlusion (B) tints creases deep red (muscle) or brown (bone); bones get
+  a texture from one 32³ tileable 3D noise texture (`core/detailNoise.ts`, sampled in body space: colour variation,
+  stains, uneven surface, grain, sparse pores as bump) and spongy bone on cut faces. Stage 3: muscle fibres — the
+  vertex shader turns the muscle's fibre ends (a per-chunk float texture read by instance id, so muscle chunks own
+  their materials) into the fibre direction on the surface (tangent of the circular arc through both ends), and the
+  fragment shader averages the noise along it (line integral convolution) at two scales; the streaks also feather
+  the tendon borders. A pale sheen towards the silhouette stands for the fascia. Detail fades out once its noise
+  cells shrink below a few pixels (and its texture lookups are skipped); weak devices (deviceMemory < 4 or
+  < 4 cores) get stages 1–2 without the textures.
+- **Window over the abs** (`core/rectusWindow.ts`): in the body the aponeuroses of the external and internal oblique
+  and (below the arcuate line) the transversus abdominis cover the rectus abdominis. Whatever of these three lies in
+  front of a visible rectus is discarded in the shader (colour and depth pre-pass) and skipped by picking, per body
+  side; with the rectus hidden or not isolated the sheets are complete. The outline and depth come from the rectus
+  meshes when the chunk loads. The same map paints the three muscles' aponeuroses, which the source leaves red: this
+  is the one place where tendon is estimated (distance to the rectus, and below the iliac spine) instead of taken
+  from the source.
 - **Visibility/opacity** come only from `buildVisibilityContext` / `structureRender` (`src/state/visibility.ts`):
   - layer visible and not hidden (hiddenIds incl. descendants) → drawn at the layer opacity
   - X-ray: every visible layer except the innermost is capped at `XRAY_OPACITY` (0.25)
