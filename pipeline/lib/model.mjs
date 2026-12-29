@@ -17,6 +17,19 @@ export const ATTRIBUTIONS = {
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.1/jp/',
     url: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html',
   },
+  hra: {
+    text: 'Human Reference Atlas 3D Reference Object Library - HuBMAP / NLM Visible Human Project - CC-BY 4.0',
+    license: 'CC-BY-4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: 'https://humanatlas.io/3d-reference-library',
+  },
+  // parts modelled for this atlas (pipeline/blender/extras.py, female.py) on the surfaces of Z-Anatomy
+  learnanatomy: {
+    text: 'learnanatomy.org - modelled for this atlas - CC-BY-SA 4.0',
+    license: 'CC-BY-SA-4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    url: 'https://learnanatomy.org/',
+  },
   wikipedia: {
     text: 'Wikipedia - CC-BY-SA 3.0',
     license: 'CC-BY-SA-3.0',
@@ -36,6 +49,7 @@ export const ATTRIBUTIONS = {
   },
 };
 
+const SOURCE_ATTRIBUTION = { own: 'learnanatomy' };
 const DEFAULT_COLOR = '#cccccc';
 
 function mostCommon(values) {
@@ -106,7 +120,12 @@ export function buildModel({ scene, texts, config, nc, overrides, ta2 }) {
   const definitionFor = (base) => {
     if (!defCache.has(base)) {
       const raw = texts.texts[base] ?? texts.texts[` ${base}`];
-      defCache.set(base, raw === undefined ? null : parseDefinition(raw));
+      const own = texts.ownDefinitions?.[base];
+      const d = raw === undefined ? null : parseDefinition(raw);
+      defCache.set(
+        base,
+        d ?? (own ? { text: own, source: 'learnanatomy.org', license: 'CC-BY-SA-4.0', lang: 'en' } : null),
+      );
     }
     return defCache.get(base);
   };
@@ -172,7 +191,9 @@ export function buildModel({ scene, texts, config, nc, overrides, ta2 }) {
       regionCollections: o.regionCollections ?? [],
       // Hidden until the user shows them (systems.json): defaultHiddenCollections, e.g. the fasciae over the
       // muscles; defaultHiddenChildrenOf, e.g. the liver segments, which repeat the liver's volume.
+      source: o.source,
       defaultHidden:
+        !!o.defaultHidden ||
         (sysConfig.get(o.system)?.defaultHiddenCollections ?? []).some((c) =>
           (o.collections ?? []).includes(c),
         ) || (sysConfig.get(o.system)?.defaultHiddenChildrenOf ?? []).includes(o.parent),
@@ -421,8 +442,8 @@ export function buildModel({ scene, texts, config, nc, overrides, ta2 }) {
       s.license = nc.sources[ncSource].license;
       s.nonCommercial = true;
     } else {
-      s.attribution = 'z-anatomy';
-      s.license = 'CC-BY-SA-4.0';
+      s.attribution = SOURCE_ATTRIBUTION[s.source] ?? s.source ?? 'z-anatomy';
+      s.license = ATTRIBUTIONS[s.attribution].license;
     }
     const lab = ownLabel.get(s.sourceName);
     if (lab) s.labelAnchor = lab.anchor;

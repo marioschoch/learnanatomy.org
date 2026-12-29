@@ -22,11 +22,7 @@ function useDarkDocument(): boolean {
 
 function Starting() {
   const s = useViewerStrings();
-  return (
-    <div className="flex h-full items-center justify-center text-sm text-neutral-500 dark:text-neutral-400">
-      {s.starting}
-    </div>
-  );
+  return <div className="flex h-full items-center justify-center text-sm text-neutral-300">{s.starting}</div>;
 }
 
 export function Viewer() {

@@ -12,7 +12,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { PerspectiveCamera } from 'three';
 import { Box3, Sphere, Vector3 } from 'three';
 import type { BBox, CameraPose, QueuedViewerCommand, ViewerCommand, ViewerCommandResult } from '@/contract';
-import { structureIdsOfNode, useAtlasStore } from '@/state';
+import { bodyHeight, scalePose, structureIdsOfNode, useAtlasStore } from '@/state';
 import type { AtlasScene } from '../core/AtlasScene';
 import { offsetBBox } from '../core/explode';
 import { viewPosition } from '../core/views';
@@ -35,6 +35,12 @@ function poseOf(controls: CameraControlsImpl): CameraPose {
   return { position: [_v.x, _v.y, _v.z], target: [_t.x, _t.y, _t.z], fov };
 }
 
+function samePose(a: CameraPose, b: CameraPose): boolean {
+  const near = (x: CameraPose['position'], y: CameraPose['position']) =>
+    x.every((v, i) => Math.abs(v - y[i]!) < 0.002);
+  return near(a.position, b.position) && near(a.target, b.target);
+}
+
 /** Resolve after a camera transition, but never hang (hidden tab, interrupted transition). */
 function settle(p: Promise<unknown>): Promise<void> {
   return Promise.race([
@@ -51,6 +57,10 @@ export function CameraRig({ scene, bus }: { scene: AtlasScene; bus: ViewerBus })
   const threeScene = useThree((s) => s.scene);
   const manifest = useAtlasStore((s) => s.manifest);
   const initialized = useRef(false);
+  /** Height of the body the camera was last set up for. */
+  const height = useRef(0);
+  /** Last pose made by `resetCamera`, to tell whether the user has moved since. */
+  const home = useRef<CameraPose | null>(null);
   const [ready, setReady] = useState(false);
   // Survive effect re-runs (StrictMode) so a queued command is never executed twice.
   const handled = useRef(new Set<number>());
@@ -82,6 +92,7 @@ export function CameraRig({ scene, bus }: { scene: AtlasScene; bus: ViewerBus })
     const margin = top + right + bottom + left > 0 ? 1.06 : 1.22;
     const dist = c.getDistanceToFitBox(size[0], size[1], size[2]) * margin;
     const pos = viewPosition('anterior', target, dist);
+    home.current = { position: pos, target };
     await settle(c.setLookAt(...pos, ...target, animate));
   }, []);
 
@@ -90,10 +101,12 @@ export function CameraRig({ scene, bus }: { scene: AtlasScene; bus: ViewerBus })
     const c = ref.current;
     if (!c || !manifest) return;
     const b = manifest.bodyBounds;
-    const height = Math.max(0.1, b.max[1] - b.min[1]);
+    const h = bodyHeight(manifest);
+    const before = height.current;
+    height.current = h;
     c.minDistance = 0.02;
-    c.maxDistance = height * 4;
-    const margin = height * 0.25;
+    c.maxDistance = h * 4;
+    const margin = h * 0.25;
     c.setBoundary(
       new Box3(
         new Vector3(b.min[0] - margin, b.min[1] - margin, b.min[2] - margin),
@@ -106,6 +119,15 @@ export function CameraRig({ scene, bus }: { scene: AtlasScene; bus: ViewerBus })
         reportPose();
         setReady(true);
       });
+      invalidate();
+    } else if (before && before !== h) {
+      // The other body: show the same part of it, or all of it when the user has not moved the camera.
+      const pose = poseOf(c);
+      if (home.current && samePose(pose, home.current)) void resetCamera(false).then(reportPose);
+      else {
+        const { position: p, target: t } = scalePose(pose, h / before);
+        void settle(c.setLookAt(...p, ...t, false)).then(reportPose);
+      }
       invalidate();
     }
   }, [manifest, resetCamera, reportPose, invalidate]);

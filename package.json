@@ -21,10 +21,12 @@
     "test:e2e": "playwright test",
     "assets:inventory": "node pipeline/blender/run.mjs inventory",
     "assets:export": "node pipeline/blender/run.mjs export",
+    "assets:extras": "node pipeline/blender/run.mjs extras",
+    "assets:female": "node pipeline/blender/run.mjs female && node pipeline/process.mjs --body female && node pipeline/manifest.mjs --body female && node pipeline/validate.mjs --body female",
     "assets:process": "node pipeline/process.mjs && node pipeline/manifest.mjs",
     "assets:manifest": "node pipeline/manifest.mjs",
     "assets:validate": "node pipeline/validate.mjs",
-    "assets:build": "npm run assets:inventory && npm run assets:export && npm run assets:process && npm run assets:validate",
+    "assets:build": "npm run assets:inventory && npm run assets:export && npm run assets:extras && npm run assets:process && npm run assets:validate && npm run assets:female",
     "review:definition": "node pipeline/review-definition.mjs",
     "seo:thumbs": "node seo/thumbnails.ts",
     "seo:wikidata": "node seo/wikidata.ts"

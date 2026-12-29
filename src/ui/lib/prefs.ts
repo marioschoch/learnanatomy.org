@@ -1,14 +1,15 @@
 /**
- * Small UI preferences persisted in localStorage (try/catch via storage.ts): UI language, name language,
+ * Small UI preferences persisted in localStorage (try/catch via storage.ts): body, UI language, name language,
  * theme and an explicit reduced-motion choice. Nothing else is stored (quiz progress has its own key).
  */
-import type { NameLang, ThemePref, UiLang } from '@/contract';
+import type { BodyId, NameLang, ThemePref, UiLang } from '@/contract';
 import { useAtlasStore } from '@/state';
 import { readJson, writeJson } from './storage';
 
 const KEY = 'prefs.v1';
 
 export interface StoredPrefs {
+  body?: BodyId;
   uiLang?: UiLang;
   nameLang?: NameLang;
   theme?: ThemePref;
@@ -27,6 +28,7 @@ export function loadPrefs(): StoredPrefs {
   if (UI_LANGS.includes(raw.uiLang as UiLang)) out.uiLang = raw.uiLang as UiLang;
   if (NAME_LANGS.includes(raw.nameLang as NameLang)) out.nameLang = raw.nameLang as NameLang;
   if (THEMES.includes(raw.theme as ThemePref)) out.theme = raw.theme as ThemePref;
+  if (raw.body === 'male' || raw.body === 'female') out.body = raw.body;
   if (typeof raw.reducedMotion === 'boolean') out.reducedMotion = raw.reducedMotion;
   if (raw.hintSeen === true) out.hintSeen = true;
   return out;

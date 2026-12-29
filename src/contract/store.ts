@@ -80,6 +80,9 @@ export interface IsolateState {
  */
 export type HighlightKind = 'quiz-target' | 'quiz-correct' | 'quiz-wrong' | 'preview';
 
+/** The two bodies of the atlas. Each has its own manifest, metadata and geometry; only one is loaded at a time. */
+export type BodyId = 'male' | 'female';
+
 export type AppMode = 'explore' | 'quiz';
 export type UiLang = 'de' | 'en';
 export type ThemePref = 'light' | 'dark' | 'system';
@@ -103,6 +106,10 @@ export interface ShareableState {
 export interface AtlasState {
   // ---------------------------------------------------------------- data
   dataSource: AtlasDataSource | null;
+  /** The body on screen. Everything below belongs to it. */
+  body: BodyId;
+  /** The body being fetched by `setBody`; the old one stays on screen until it is ready. */
+  bodyLoading: BodyId | null;
   dataStatus: LoadStatus;
   dataError: string | null;
   manifest: Manifest | null;
@@ -162,10 +169,23 @@ export interface AtlasState {
   reducedMotion: boolean;
 }
 
+export interface BodyOptions {
+  /** The body `dataSource` serves (default: male). */
+  body: BodyId;
+  /** Data source of a body, for `setBody`. */
+  sourceFor(body: BodyId): AtlasDataSource;
+}
+
 export interface AtlasActions {
   // ---------------------------------------------------------------- data
   /** Loads manifest + search index and applies manifest defaults. Call once at startup. */
-  init(dataSource: AtlasDataSource): Promise<void>;
+  init(dataSource: AtlasDataSource, bodies?: BodyOptions): Promise<void>;
+  /**
+   * Switches to the other body: loads its manifest and search index, then replaces all data of the old one at once.
+   * Layers, tools, camera and everything selected or hidden that exists in both bodies are kept. Resolves to false
+   * (and changes nothing) when the new body cannot be loaded or another switch overtook this one.
+   */
+  setBody(body: BodyId): Promise<boolean>;
   /** Loads structures/<system>.json if needed. Resolves when metadata is in the store. */
   ensureSystemMeta(systemId: SystemId): Promise<void>;
   /** Loads the system containing `id` (looked up in the search index) if needed. */

@@ -9,6 +9,8 @@ import { Component, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { NeutralToneMapping } from 'three';
+import type { BodyId } from '@/contract';
+import { useAtlasStore } from '@/state';
 import { AtlasScene } from '../core/AtlasScene';
 import { fragile, touchDevice, watchPage } from '../core/deviceGuard';
 import { ViewerBus } from '../core/ViewerBus';
@@ -55,7 +57,7 @@ class CanvasErrorBoundary extends Component<
 function WebGlError() {
   const s = useViewerStrings();
   return (
-    <div className="flex h-full items-center justify-center p-6 text-center text-sm text-neutral-600 dark:text-neutral-300">
+    <div className="flex h-full items-center justify-center p-6 text-center text-sm text-neutral-200">
       {s.webglError}
     </div>
   );
@@ -78,17 +80,29 @@ function useDeferredDispose(scene: AtlasScene) {
   }, [scene]);
 }
 
+/**
+ * One AtlasScene per body. Switching the body makes a new one and disposes the old one with all its geometry before
+ * the new geometry has been fetched, so there is never more than one body in memory. The canvas, its WebGL context
+ * and the camera stay.
+ */
+function useBodyScene(): { body: BodyId; scene: AtlasScene } {
+  const body = useAtlasStore((s) => s.body);
+  const [held, setHeld] = useState(() => ({ body, scene: new AtlasScene() }));
+  if (held.body !== body) setHeld({ body, scene: new AtlasScene() });
+  useDeferredDispose(held.scene);
+  return held;
+}
+
 const showStats = () =>
   import.meta.env.DEV ||
   (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stats'));
 
 export default function ViewerCanvas() {
+  const { body, scene } = useBodyScene();
   const [bus] = useState(() => new ViewerBus());
-  const [scene] = useState(() => new AtlasScene());
   const [stats] = useState(showStats);
   const [dpr] = useState(dprLimit);
   useEffect(watchPage, []);
-  useDeferredDispose(scene);
 
   return (
     <>
@@ -103,10 +117,10 @@ export default function ViewerCanvas() {
         >
           <ViewInsets />
           <Lighting />
-          <SceneSync scene={scene} />
+          <SceneSync key={`sync-${body}`} scene={scene} body={body} />
           <CameraRig scene={scene} bus={bus} />
           <Picking scene={scene} bus={bus} />
-          <Labels scene={scene} />
+          <Labels key={`labels-${body}`} scene={scene} />
           <StatsProbe scene={scene} bus={bus} />
           <AdaptiveResolution />
           <ContextLossGuard />

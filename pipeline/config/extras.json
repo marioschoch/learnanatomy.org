@@ -1,0 +1,1265 @@
+{
+ "$comment": "Parts that Z-Anatomy leaves out. `anchors`: structures present in both BodyParts3D (file id) and Z-Anatomy, used to warp the parts into place. `parts`: BodyParts3D meshes (CC BY-SA 2.1 JP) by file id; a missing side is mirrored. Parts modelled here and the corrected bowel segments are in pipeline/blender/extras.py.",
+ "anchors": [
+  [
+   "FJ1289",
+   "Cornea.l",
+   "nervous"
+  ],
+  [
+   "FJ1317",
+   "Sclera.l",
+   "nervous"
+  ],
+  [
+   "FJ1340",
+   "Cornea.r",
+   "nervous"
+  ],
+  [
+   "FJ1368",
+   "Sclera.r",
+   "nervous"
+  ],
+  [
+   "FJ1449M",
+   "Coccygeus muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1453M",
+   "Iliococcygeus muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1457M",
+   "Pubococcygeus muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1570",
+   "Scalenus anterior muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1571",
+   "Scalenus medius muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1572",
+   "Scalenus posterior muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1573",
+   "Sternocleidomastoid muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1576",
+   "Stylohyoid muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ1592",
+   "Scalenus anterior muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ1593",
+   "Scalenus medius muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ1594",
+   "Scalenus posterior muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ1595",
+   "Sternocleidomastoid muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ1598",
+   "Stylohyoid muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ1742",
+   "Corpus callosum",
+   "nervous"
+  ],
+  [
+   "FJ1754",
+   "Caudate nucleus.l",
+   "nervous"
+  ],
+  [
+   "FJ1757",
+   "Globus pallidus.l",
+   "nervous"
+  ],
+  [
+   "FJ1776",
+   "Putamen.l",
+   "nervous"
+  ],
+  [
+   "FJ1802",
+   "Caudate nucleus.r",
+   "nervous"
+  ],
+  [
+   "FJ1805",
+   "Globus pallidus.r",
+   "nervous"
+  ],
+  [
+   "FJ1823",
+   "Putamen.r",
+   "nervous"
+  ],
+  [
+   "FJ2440",
+   "Cricoid cartilage",
+   "skeletal"
+  ],
+  [
+   "FJ2541",
+   "Trachea",
+   "visceral"
+  ],
+  [
+   "FJ2547",
+   "Coccygeus muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ2549",
+   "Iliococcygeus muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ2550",
+   "Pubococcygeus muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ2563",
+   "Oesophagus",
+   "visceral"
+  ],
+  [
+   "FJ2564",
+   "Stomach",
+   "visceral"
+  ],
+  [
+   "FJ2566",
+   "Ascending colon",
+   "visceral"
+  ],
+  [
+   "FJ2567",
+   "Descending colon",
+   "visceral"
+  ],
+  [
+   "FJ2573",
+   "Duodenum",
+   "visceral"
+  ],
+  [
+   "FJ2746",
+   "Stylopharyngeus muscle.l",
+   "muscular"
+  ],
+  [
+   "FJ2758",
+   "Stylopharyngeus muscle.r",
+   "muscular"
+  ],
+  [
+   "FJ2761",
+   "Tongue",
+   "visceral"
+  ],
+  [
+   "FJ2763",
+   "Stylohyoid ligament.l",
+   "joints"
+  ],
+  [
+   "FJ2764",
+   "Stylohyoid ligament.r",
+   "joints"
+  ],
+  [
+   "FJ2770",
+   "Epiglottis",
+   "visceral"
+  ],
+  [
+   "FJ2775",
+   "Arytenoid cartilage.l",
+   "skeletal"
+  ],
+  [
+   "FJ2792",
+   "Arytenoid cartilage.r",
+   "skeletal"
+  ],
+  [
+   "FJ2817",
+   "Gallbladder",
+   "visceral"
+  ],
+  [
+   "FJ3131",
+   "Diaphragm",
+   "muscular"
+  ],
+  [
+   "FJ3149",
+   "Urinary bladder",
+   "visceral"
+  ],
+  [
+   "FJ3154",
+   "Vertebra T10",
+   "skeletal"
+  ],
+  [
+   "FJ3155",
+   "Vertebra T11",
+   "skeletal"
+  ],
+  [
+   "FJ3156",
+   "Vertebra T12",
+   "skeletal"
+  ],
+  [
+   "FJ3157",
+   "Vertebra L1",
+   "skeletal"
+  ],
+  [
+   "FJ3158",
+   "Vertebra T1",
+   "skeletal"
+  ],
+  [
+   "FJ3159",
+   "Vertebra L2",
+   "skeletal"
+  ],
+  [
+   "FJ3160",
+   "Vertebra T2",
+   "skeletal"
+  ],
+  [
+   "FJ3161",
+   "Vertebra C3",
+   "skeletal"
+  ],
+  [
+   "FJ3162",
+   "Vertebra L3",
+   "skeletal"
+  ],
+  [
+   "FJ3163",
+   "Vertebra T3",
+   "skeletal"
+  ],
+  [
+   "FJ3164",
+   "Vertebra C4",
+   "skeletal"
+  ],
+  [
+   "FJ3165",
+   "Vertebra L4",
+   "skeletal"
+  ],
+  [
+   "FJ3166",
+   "Vertebra T4",
+   "skeletal"
+  ],
+  [
+   "FJ3167",
+   "Vertebra C5",
+   "skeletal"
+  ],
+  [
+   "FJ3168",
+   "Vertebra L5",
+   "skeletal"
+  ],
+  [
+   "FJ3169",
+   "Vertebra T5",
+   "skeletal"
+  ],
+  [
+   "FJ3170",
+   "Vertebra C6",
+   "skeletal"
+  ],
+  [
+   "FJ3171",
+   "Vertebra T6",
+   "skeletal"
+  ],
+  [
+   "FJ3172",
+   "Vertebra C7",
+   "skeletal"
+  ],
+  [
+   "FJ3173",
+   "Vertebra T7",
+   "skeletal"
+  ],
+  [
+   "FJ3174",
+   "Vertebra T8",
+   "skeletal"
+  ],
+  [
+   "FJ3175",
+   "Vertebra T9",
+   "skeletal"
+  ],
+  [
+   "FJ3177",
+   "Axis (C2)",
+   "skeletal"
+  ],
+  [
+   "FJ3178",
+   "Body of sternum",
+   "skeletal"
+  ],
+  [
+   "FJ3200",
+   "Frontal bone",
+   "skeletal"
+  ],
+  [
+   "FJ3225",
+   "Tenth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3226",
+   "Eleventh rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3227",
+   "Twelfth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3228",
+   "First rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3229",
+   "Second rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3230",
+   "Third rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3231",
+   "Fourth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3232",
+   "Fifth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3233",
+   "Sixth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3234",
+   "Seventh rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3235",
+   "Eighth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3236",
+   "Ninth rib.l",
+   "skeletal"
+  ],
+  [
+   "FJ3237",
+   "Clavicle.l",
+   "skeletal"
+  ],
+  [
+   "FJ3269",
+   "Maxilla.l",
+   "skeletal"
+  ],
+  [
+   "FJ3273",
+   "Palatine bone.l",
+   "skeletal"
+  ],
+  [
+   "FJ3274",
+   "Parietal bone.l",
+   "skeletal"
+  ],
+  [
+   "FJ3281",
+   "Temporal bone.l",
+   "skeletal"
+  ],
+  [
+   "FJ3287",
+   "Zygomatic bone.l",
+   "skeletal"
+  ],
+  [
+   "FJ3330",
+   "Tenth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3331",
+   "Eleventh rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3332",
+   "Twelfth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3334",
+   "First rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3336",
+   "Second rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3338",
+   "Third rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3340",
+   "Fourth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3342",
+   "Fifth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3344",
+   "Sixth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3346",
+   "Seventh rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3347",
+   "Eighth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3348",
+   "Ninth rib.r",
+   "skeletal"
+  ],
+  [
+   "FJ3362",
+   "Clavicle.r",
+   "skeletal"
+  ],
+  [
+   "FJ3375",
+   "Maxilla.r",
+   "skeletal"
+  ],
+  [
+   "FJ3379",
+   "Palatine bone.r",
+   "skeletal"
+  ],
+  [
+   "FJ3380",
+   "Parietal bone.r",
+   "skeletal"
+  ],
+  [
+   "FJ3386",
+   "Temporal bone.r",
+   "skeletal"
+  ],
+  [
+   "FJ3392",
+   "Zygomatic bone.r",
+   "skeletal"
+  ],
+  [
+   "FJ3394",
+   "Sphenoid bone",
+   "skeletal"
+  ],
+  [
+   "FJ6486",
+   "Vomer",
+   "skeletal"
+  ],
+  [
+   "FJ7248",
+   "Stylomandibular ligament.l",
+   "joints"
+  ],
+  [
+   "FJ7347",
+   "Stylomandibular ligament.r",
+   "joints"
+  ],
+  [
+   "FJ7487M",
+   "Red nucleus.r",
+   "nervous"
+  ],
+  [
+   "FJ7487",
+   "Red nucleus.l",
+   "nervous"
+  ],
+  [
+   "FJ3152",
+   "Hip bone.r",
+   "skeletal"
+  ],
+  [
+   "FJ3288",
+   "Hip bone.l",
+   "skeletal"
+  ],
+  [
+   "FJ3289",
+   "Mandible",
+   "skeletal"
+  ],
+  [
+   "FJ1782",
+   "Thalamus.l",
+   "nervous"
+  ],
+  [
+   "FJ1827",
+   "Thalamus.r",
+   "nervous"
+  ],
+  [
+   "FJ1305",
+   "Lens.l",
+   "nervous"
+  ],
+  [
+   "FJ1356",
+   "Lens.r",
+   "nervous"
+  ]
+ ],
+ "parts": [
+  {
+   "name": "Common hepatic duct",
+   "la": "Ductus hepaticus communis",
+   "system": "visceral",
+   "parent": "Extrahepatic bile ducts.g",
+   "color": "#7fae4a",
+   "regions": [
+    "Abdomen",
+    "Trunk"
+   ],
+   "files": [
+    "FJ3079"
+   ],
+   "definition": "Duct formed by the union of the right and left hepatic ducts at the porta hepatis. It joins the cystic duct to form the bile duct.",
+   "joins": "Bile duct"
+  },
+  {
+   "name": "Right hepatic duct",
+   "la": "Ductus hepaticus dexter",
+   "system": "visceral",
+   "parent": "Extrahepatic bile ducts.g",
+   "color": "#7fae4a",
+   "regions": [
+    "Abdomen",
+    "Trunk"
+   ],
+   "files": [
+    "FJ3123"
+   ],
+   "definition": "Drains bile from the right part of the liver and joins the left hepatic duct to form the common hepatic duct."
+  },
+  {
+   "name": "Left hepatic duct",
+   "la": "Ductus hepaticus sinister",
+   "system": "visceral",
+   "parent": "Extrahepatic bile ducts.g",
+   "color": "#7fae4a",
+   "regions": [
+    "Abdomen",
+    "Trunk"
+   ],
+   "files": [
+    "FJ3096"
+   ],
+   "definition": "Drains bile from the left part of the liver and joins the right hepatic duct to form the common hepatic duct."
+  },
+  {
+   "name": "Cystic duct",
+   "la": "Ductus cysticus",
+   "system": "visceral",
+   "parent": "Extrahepatic bile ducts.g",
+   "color": "#7fae4a",
+   "regions": [
+    "Abdomen",
+    "Trunk"
+   ],
+   "files": [
+    "FJ3080"
+   ],
+   "definition": "Connects the neck of the gallbladder with the common hepatic duct. Its spiral fold keeps the lumen open.",
+   "joins": "Bile duct",
+   "radius": 0.0019,
+   "from": "Gallbladder"
+  },
+  {
+   "name": "Mesentery",
+   "la": "Mesenterium",
+   "system": "visceral",
+   "parent": "Peritoneal structures.g",
+   "color": "#e8c08a",
+   "regions": [
+    "Abdomen",
+    "Trunk"
+   ],
+   "files": [
+    "FJ3396"
+   ],
+   "definition": "Fan-shaped double layer of peritoneum that attaches the jejunum and ileum to the posterior abdominal wall. It carries the superior mesenteric vessels, nerves and lymph nodes to the bowel.",
+   "decimate": 0.12,
+   "defaultHidden": true
+  },
+  {
+   "name": "Lips",
+   "la": "Labia oris",
+   "system": "visceral",
+   "parent": "Mouth.g",
+   "color": "#c8736c",
+   "regions": [
+    "Head"
+   ],
+   "files": [
+    "FJ2814"
+   ],
+   "definition": "Muscular folds that surround the opening of the mouth, covered by skin outside and mucosa inside; the core is the orbicularis oris muscle."
+  },
+  {
+   "name": "Vocal ligament",
+   "la": "Ligamentum vocale",
+   "system": "joints",
+   "parent": "Fibro-elastic membrane of larynx.g",
+   "color": "#e9e4cf",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ2787"
+   ],
+   "r": [
+    "FJ2805"
+   ],
+   "definition": "Free upper edge of the conus elasticus between the thyroid cartilage and the vocal process of the arytenoid cartilage. It forms the core of the vocal fold."
+  },
+  {
+   "name": "Conus elasticus",
+   "la": "Conus elasticus",
+   "system": "joints",
+   "parent": "Fibro-elastic membrane of larynx.g",
+   "color": "#dcd6bd",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ2777"
+   ],
+   "r": [
+    "FJ2794"
+   ],
+   "definition": "Elastic membrane between the cricoid cartilage and the vocal ligament."
+  },
+  {
+   "name": "Thyrohyoid membrane",
+   "la": "Membrana thyrohyoidea",
+   "system": "joints",
+   "parent": "Thyrohyoid membrane.g",
+   "color": "#dcd6bd",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ2786"
+   ],
+   "r": [
+    "FJ2804"
+   ],
+   "definition": "Broad membrane between the upper border of the thyroid cartilage and the hyoid bone. The internal branch of the superior laryngeal nerve and the superior laryngeal vessels pierce it."
+  },
+  {
+   "name": "Cuneiform cartilage",
+   "la": "Cartilago cuneiformis",
+   "system": "skeletal",
+   "parent": "Laryngeal cartilages.g",
+   "color": "#b9d3dc",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ2773"
+   ],
+   "r": [
+    "FJ2795"
+   ],
+   "definition": "Small elastic cartilage in the ary-epiglottic fold, in front of the corniculate cartilage."
+  },
+  {
+   "name": "Tensor veli palatini muscle",
+   "la": "Musculus tensor veli palatini",
+   "system": "muscular",
+   "parent": "Muscles of soft palate.g",
+   "color": "#b5483f",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ2748"
+   ],
+   "r": [
+    "FJ2760"
+   ],
+   "definition": "Tenses the soft palate and opens the auditory tube during swallowing. Its tendon turns around the pterygoid hamulus. Nerve: mandibular nerve (V3).",
+   "decimate": 0.5
+  },
+  {
+   "name": "Levator veli palatini muscle",
+   "la": "Musculus levator veli palatini",
+   "system": "muscular",
+   "parent": "Muscles of soft palate.g",
+   "color": "#b5483f",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ2741"
+   ],
+   "r": [
+    "FJ2753"
+   ],
+   "definition": "Raises the soft palate during swallowing and speech. Nerve: pharyngeal plexus (vagus nerve).",
+   "decimate": 0.5
+  },
+  {
+   "name": "Salpingopharyngeus muscle",
+   "la": "Musculus salpingopharyngeus",
+   "system": "muscular",
+   "parent": "Pharyngeal muscles.g",
+   "color": "#b5483f",
+   "regions": [
+    "Head",
+    "Neck"
+   ],
+   "l": [
+    "FJ2745"
+   ],
+   "r": [
+    "FJ2757"
+   ],
+   "definition": "Runs from the cartilage of the auditory tube down into the wall of the pharynx; raises the pharynx during swallowing.",
+   "decimate": 0.5
+  },
+  {
+   "name": "Puborectalis muscle",
+   "la": "Musculus puborectalis",
+   "system": "muscular",
+   "parent": "Levator ani.g",
+   "color": "#b5483f",
+   "regions": [
+    "Pelvis",
+    "Trunk"
+   ],
+   "l": [
+    "FJ2546"
+   ],
+   "definition": "Part of the levator ani. It forms a sling around the anorectal junction and keeps the anorectal angle, which is essential for continence.",
+   "decimate": 0.6
+  },
+  {
+   "name": "Vocalis muscle",
+   "la": "Musculus vocalis",
+   "system": "muscular",
+   "parent": "Laryngeal muscles.g",
+   "color": "#b5483f",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ2788"
+   ],
+   "r": [
+    "FJ2806"
+   ],
+   "definition": "Medial part of the thyro-arytenoid muscle, lateral to the vocal ligament. It adjusts the tension of the vocal fold. Nerve: recurrent laryngeal nerve.",
+   "decimate": 0.5
+  },
+  {
+   "name": "Substantia nigra",
+   "la": "Substantia nigra",
+   "system": "nervous",
+   "parent": "Central mesencephalic structures.g",
+   "color": "#4a3b38",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ7481M"
+   ],
+   "r": [
+    "FJ7481"
+   ],
+   "definition": "Pigmented nucleus of the midbrain between the tegmentum and the cerebral peduncle. Loss of its dopaminergic neurons causes Parkinson disease."
+  },
+  {
+   "name": "Subthalamic nucleus",
+   "la": "Nucleus subthalamicus",
+   "system": "nervous",
+   "parent": "Diencephalon.g",
+   "color": "#c78f6c",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ7482M"
+   ],
+   "r": [
+    "FJ7482"
+   ],
+   "definition": "Lens-shaped nucleus below the thalamus and part of the basal ganglia circuit; a common target of deep brain stimulation."
+  },
+  {
+   "name": "Internal capsule",
+   "la": "Capsula interna",
+   "system": "nervous",
+   "parent": "Projection fibres of telencephalon.g",
+   "color": "#f0e8d8",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1750"
+   ],
+   "r": [
+    "FJ1751"
+   ],
+   "definition": "White matter between the lentiform nucleus (lateral) and the caudate nucleus and thalamus (medial). It carries most fibres to and from the cerebral cortex, including the corticospinal tract."
+  },
+  {
+   "name": "Mammillothalamic tract",
+   "la": "Fasciculus mammillothalamicus",
+   "system": "nervous",
+   "parent": "White matter of diencephalon.g",
+   "color": "#f0e8d8",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ7486"
+   ],
+   "r": [
+    "FJ7486M"
+   ],
+   "definition": "Fibres from the mammillary body to the anterior nuclei of the thalamus; part of the memory circuit."
+  },
+  {
+   "name": "Olfactory tract",
+   "la": "Tractus olfactorius",
+   "system": "nervous",
+   "parent": "Cranial nerves.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ3914"
+   ],
+   "r": [
+    "FJ4012"
+   ],
+   "definition": "Carries fibres from the olfactory bulb along the underside of the frontal lobe to the olfactory cortex."
+  },
+  {
+   "name": "Choroid",
+   "la": "Choroidea",
+   "system": "nervous",
+   "parent": "Eyeball.g",
+   "color": "#7a3b2e",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1285"
+   ],
+   "definition": "Vascular layer of the eyeball between the retina and the sclera. It supplies the outer retina.",
+   "mirror": true,
+   "decimate": 0.3
+  },
+  {
+   "name": "Ciliary body",
+   "la": "Corpus ciliare",
+   "system": "nervous",
+   "parent": "Eyeball.g",
+   "color": "#8a5140",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1287"
+   ],
+   "r": [
+    "FJ1338"
+   ],
+   "definition": "Ring behind the iris that holds the lens by the zonular fibres, changes its shape for near vision and produces the aqueous humour.",
+   "decimate": 0.4
+  },
+  {
+   "name": "Ciliary ganglion",
+   "la": "Ganglion ciliare",
+   "system": "nervous",
+   "parent": "Ganglia.g",
+   "color": "#d9b94c",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1288"
+   ],
+   "r": [
+    "FJ1339"
+   ],
+   "definition": "Parasympathetic ganglion lateral to the optic nerve. Its fibres reach the sphincter pupillae and the ciliary muscle through the short ciliary nerves."
+  },
+  {
+   "name": "Nasociliary nerve",
+   "la": "Nervus nasociliaris",
+   "system": "nervous",
+   "parent": "Ophthalmic nerve",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ3913"
+   ],
+   "definition": "Branch of the ophthalmic nerve (V1) to the eyeball, the ethmoidal cells, the nasal cavity and the skin of the nose.",
+   "mirror": true,
+   "parentSided": true
+  },
+  {
+   "name": "Infratrochlear nerve",
+   "la": "Nervus infratrochlearis",
+   "system": "nervous",
+   "parent": "Ophthalmic nerve",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1296"
+   ],
+   "r": [
+    "FJ1347"
+   ],
+   "definition": "Branch of the nasociliary nerve to the medial angle of the eye and the root of the nose.",
+   "parentSided": true
+  },
+  {
+   "name": "Long ciliary nerves",
+   "la": "Nervi ciliares longi",
+   "system": "nervous",
+   "parent": "Ophthalmic nerve",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1318"
+   ],
+   "r": [
+    "FJ1369"
+   ],
+   "definition": "Branches of the nasociliary nerve to the eyeball; they carry the sensation of the cornea and sympathetic fibres to the dilator pupillae.",
+   "parentSided": true
+  },
+  {
+   "name": "Short ciliary nerves",
+   "la": "Nervi ciliares breves",
+   "system": "nervous",
+   "parent": "Ciliary ganglion",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ1319"
+   ],
+   "r": [
+    "FJ1370"
+   ],
+   "definition": "Run from the ciliary ganglion to the back of the eyeball with parasympathetic fibres for the pupil and accommodation.",
+   "parentSided": true
+  },
+  {
+   "name": "Marginal mandibular branch of facial nerve",
+   "la": "Ramus marginalis mandibularis nervi facialis",
+   "system": "nervous",
+   "parent": "Facial nerve (VII)",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ3952"
+   ],
+   "r": [
+    "FJ3986"
+   ],
+   "definition": "Branch of the facial nerve along the lower border of the mandible to the muscles of the lower lip and chin.",
+   "parentSided": true
+  },
+  {
+   "name": "Cervical branch of facial nerve",
+   "la": "Ramus colli nervi facialis",
+   "system": "nervous",
+   "parent": "Facial nerve (VII)",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ3936"
+   ],
+   "r": [
+    "FJ3898"
+   ],
+   "definition": "Lowest branch of the facial nerve; supplies the platysma.",
+   "parentSided": true
+  },
+  {
+   "name": "Auriculotemporal nerve",
+   "la": "Nervus auriculotemporalis",
+   "system": "nervous",
+   "parent": "Mandibular nerve.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ3931"
+   ],
+   "r": [
+    "FJ3893"
+   ],
+   "definition": "Branch of the mandibular nerve (V3) to the skin in front of the ear and of the temple; carries parasympathetic fibres to the parotid gland."
+  },
+  {
+   "name": "Masseteric nerve",
+   "la": "Nervus massetericus",
+   "system": "nervous",
+   "parent": "Mandibular nerve.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ3953"
+   ],
+   "r": [
+    "FJ3987"
+   ],
+   "definition": "Branch of the mandibular nerve (V3) through the mandibular notch to the masseter muscle."
+  },
+  {
+   "name": "Nasopalatine nerve",
+   "la": "Nervus nasopalatinus",
+   "system": "nervous",
+   "parent": "Maxillary nerve",
+   "color": "#f2e27a",
+   "regions": [
+    "Head"
+   ],
+   "l": [
+    "FJ3959"
+   ],
+   "r": [
+    "FJ3993"
+   ],
+   "definition": "Runs along the nasal septum and through the incisive canal to the front of the hard palate.",
+   "parentSided": true
+  },
+  {
+   "name": "Phrenic nerve",
+   "la": "Nervus phrenicus",
+   "system": "nervous",
+   "parent": "Cervical plexus.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck",
+    "Thorax",
+    "Trunk"
+   ],
+   "l": [
+    "FJ4157",
+    "FJ4279"
+   ],
+   "definition": "Motor nerve of the diaphragm from C3 to C5. It descends on the scalenus anterior and between the pericardium and the mediastinal pleura. \"C3, 4, 5 keep the diaphragm alive.\"",
+   "mirror": true
+  },
+  {
+   "name": "Great auricular nerve",
+   "la": "Nervus auricularis magnus",
+   "system": "nervous",
+   "parent": "Cervical plexus.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ4173"
+   ],
+   "definition": "Sensory branch of the cervical plexus (C2, C3) to the skin over the angle of the mandible and the auricle.",
+   "mirror": true
+  },
+  {
+   "name": "Lesser occipital nerve",
+   "la": "Nervus occipitalis minor",
+   "system": "nervous",
+   "parent": "Cervical plexus.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck",
+    "Head"
+   ],
+   "l": [
+    "FJ4221"
+   ],
+   "definition": "Sensory branch of the cervical plexus (C2) to the skin behind the auricle.",
+   "mirror": true
+  },
+  {
+   "name": "Supraclavicular nerves",
+   "la": "Nervi supraclaviculares",
+   "system": "nervous",
+   "parent": "Cervical plexus.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ4244"
+   ],
+   "definition": "Sensory branches of the cervical plexus (C3, C4) to the skin over the clavicle and shoulder.",
+   "mirror": true
+  },
+  {
+   "name": "Superior root of ansa cervicalis",
+   "la": "Radix superior ansae cervicalis",
+   "system": "nervous",
+   "parent": "Cervical plexus.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ4289"
+   ],
+   "definition": "Fibres of C1 that run with the hypoglossal nerve and then descend to the ansa cervicalis.",
+   "mirror": true
+  },
+  {
+   "name": "Inferior root of ansa cervicalis",
+   "la": "Radix inferior ansae cervicalis",
+   "system": "nervous",
+   "parent": "Cervical plexus.g",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck"
+   ],
+   "l": [
+    "FJ4272"
+   ],
+   "definition": "Fibres of C2 and C3 that join the superior root to form the ansa cervicalis, which supplies the infrahyoid muscles.",
+   "mirror": true
+  },
+  {
+   "name": "Recurrent laryngeal nerve",
+   "la": "Nervus laryngeus recurrens",
+   "system": "nervous",
+   "parent": "Vagus nerve (X)",
+   "color": "#f2e27a",
+   "regions": [
+    "Neck",
+    "Thorax",
+    "Trunk"
+   ],
+   "l": [
+    "FJ3923"
+   ],
+   "r": [
+    "FJ4021"
+   ],
+   "definition": "Branch of the vagus nerve to almost all muscles of the larynx. The left nerve loops under the aortic arch, the right one under the subclavian artery; both ascend beside the trachea and are at risk in thyroid surgery.",
+   "parentSided": true
+  }
+ ],
+ "reparent": {
+  "Posterior leaflet of left atrioventricular valve": "Left atrioventricular valve.g"
+ }
+}

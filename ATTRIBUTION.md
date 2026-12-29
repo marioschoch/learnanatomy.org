@@ -46,6 +46,13 @@ Please be aware of potential errors due to automatic translation from the Englis
 
 - Terminologia Anatomica, 2nd ed. (TA2), FIPAT, via Z-Anatomy `TA2.csv` — TA2 ids (`taId`) and Latin names where the Z-Anatomy `Translations` table has none (unique English matches only).
 
+## Additions to Z-Anatomy
+
+- structures missing in Z-Anatomy were taken from **BodyParts3D** (© The Database Center for Life Science, [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/)), the source body of Z-Anatomy, and fitted to it (`pipeline/config/extras.json`)
+- further structures were modelled by learnanatomy.org (`pipeline/blender/extras.py`, `female.py`, CC BY-SA 4.0); the large and small intestine were divided into their parts
+- the female body is the Z-Anatomy body reshaped to female proportions (`pipeline/blender/female.py`); its reproductive organs and mammary glands come from the **Human Reference Atlas** 3D Reference Object Library (HuBMAP, from the NLM Visible Human Female, <https://humanatlas.io/3d-reference-library>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), fitted, simplified and recoloured
+- each structure names its source in the info panel (`attribution`)
+
 ## Modifications
 
 The Z-Anatomy Blender file (`Startup.blend`) was converted by the learnanatomy.org asset pipeline (`pipeline/`):
@@ -121,12 +128,6 @@ The Z-Anatomy Blender file (`Startup.blend`) was converted by the learnanatomy.o
 ## Definitions
 
 Definitions are excerpts from Wikipedia (CC BY-SA 3.0) as included in Z-Anatomy; every definition links its source page. They are shown as "not reviewed" until a human reviewer has checked them.
-
-The German structure pages (`/de/…`) show the introduction of the German Wikipedia article on the same subject instead, where one exists: text from [de.wikipedia.org](https://de.wikipedia.org/) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), fetched by `seo/wikidata.ts` into `data/wikidata/wikidata.json`; each page links its article. Line breaks and empty brackets were tidied; the text is otherwise unchanged and also marked "not reviewed".
-
-## Supply and function (Wikidata)
-
-Nerve supply, arterial supply, venous and lymphatic drainage and muscle actions on the structure pages come from [Wikidata](https://www.wikidata.org/) (CC0 1.0, public domain), matched by TA2 ID (P7173) or by the English Wikipedia article of the description; each page links its item. They are shown as not yet reviewed.
 
 ## Non-commercial content
 

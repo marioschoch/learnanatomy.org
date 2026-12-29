@@ -1,6 +1,7 @@
 /**
  * URL state codec (ARCHITECTURE.md §7). Pure functions, no store access.
  *
+ *   b   body (f = female)                   b=f                                 (absent = male)
  *   s   selected id                         s=femur-l
  *   l   visible layers + opacity %          l=skeletal.100,muscular.40   (authoritative when present)
  *   h   hidden node ids (beyond defaults)   h=g-ribs,sternum
@@ -17,6 +18,7 @@
  * `u` is reserved for a future incompatible format (u=2); this version is 1 (no `u`).
  */
 import type {
+  BodyId,
   BySystem,
   CameraPose,
   ClipPlaneState,
@@ -27,7 +29,7 @@ import type {
   Vec3,
 } from '@/contract';
 
-export const URL_KEYS = ['s', 'l', 'h', 'v', 'i', 'c', 'e', 'x', 'cam', 'n', 'p', 'u'] as const;
+export const URL_KEYS = ['b', 's', 'l', 'h', 'v', 'i', 'c', 'e', 'x', 'cam', 'n', 'p', 'u'] as const;
 export const URL_FORMAT_VERSION = 1;
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -223,6 +225,12 @@ export function mergeSearch(currentSearch: string, encoded: [string, string][]):
   for (const [k, v] of keep) parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
   for (const [k, v] of encoded) parts.push(`${k}=${encodeValue(v)}`);
   return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/** The body a query string asks for: `b=f`, else the male as soon as it holds any atlas state; null = no opinion. */
+export function bodyFromSearch(search: string): BodyId | null {
+  if (!hasUrlState(search)) return null;
+  return new URLSearchParams(search).get('b') === 'f' ? 'female' : 'male';
 }
 
 /** True when the query string contains any atlas state key. */

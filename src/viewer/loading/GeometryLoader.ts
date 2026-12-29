@@ -55,6 +55,7 @@ export class GeometryLoader {
     let lastReport = 0;
     try {
       await store.ensureSystemMeta(systemId);
+      if (this.controller.signal.aborted) return; // e.g. the other body was chosen meanwhile
       const st = useAtlasStore.getState();
       const sys = st.manifest?.systems.find((s) => s.id === systemId);
       const ds = st.dataSource;
@@ -65,6 +66,7 @@ export class GeometryLoader {
       const totalBytes = sys.chunks.reduce((a, c) => a + Math.max(1, c.bytes), 0);
       const fraction = new Map<string, number>();
       const report = (force = false) => {
+        if (this.controller.signal.aborted) return;
         const now = performance.now();
         if (!force && now - lastReport < PROGRESS_INTERVAL_MS) return;
         lastReport = now;

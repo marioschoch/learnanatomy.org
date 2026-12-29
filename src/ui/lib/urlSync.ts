@@ -58,6 +58,7 @@ export function currentSearch(): string {
     hiddenIds: manifest?.defaultHiddenIds ?? [],
     camera: urlHadCamera ? null : homeCamera,
   });
+  if (useAtlasStore.getState().body === 'female') encoded.unshift(['b', 'f']);
   return mergeSearch(window.location.search, encoded);
 }
 
@@ -131,6 +132,7 @@ export function startUrlSync(): () => void {
         useAtlasStore.subscribe(
           (s) =>
             [
+              s.body,
               s.selectedId,
               s.layers,
               s.hiddenIds,
@@ -145,6 +147,13 @@ export function startUrlSync(): () => void {
             ] as const,
           schedule,
           { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
+        ),
+        useAtlasStore.subscribe(
+          (s) => s.body,
+          () => {
+            // Whole-body view before the switch → the viewer shows the whole new body: its next pose is the default.
+            if (!urlHadCamera && camerasEqual(useAtlasStore.getState().camera, homeCamera)) homeCamera = null;
+          },
         ),
         useAtlasStore.subscribe(
           (s) => s.camera,

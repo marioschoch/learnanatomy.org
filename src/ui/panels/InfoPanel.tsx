@@ -108,6 +108,7 @@ function InfoContent({
   const definitions = useAtlasStore((s) => s.definitions);
   const defStatus = useAtlasStore((s) => s.definitionsStatus);
   const searchIndex = useAtlasStore((s) => s.searchIndex);
+  const body = useAtlasStore((s) => s.body);
 
   const structure = nodeType === 'structure' ? structures[id] : undefined;
   const group = nodeType === 'group' ? groups[id] : undefined;
@@ -137,7 +138,7 @@ function InfoContent({
   const defSystem = node.system;
   useEffect(() => {
     void useAtlasStore.getState().ensureDefinitions(defSystem);
-  }, [defSystem]);
+  }, [defSystem, body]);
   const definition = definitionKey ? definitions[definitionStoreKey(defSystem, definitionKey)] : undefined;
   const defLoading =
     defStatus[defSystem] === 'loading' || (defStatus[defSystem] === undefined && Boolean(definitionKey));

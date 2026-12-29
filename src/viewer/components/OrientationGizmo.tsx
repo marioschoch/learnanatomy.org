@@ -104,7 +104,7 @@ export function OrientationGizmo({ bus }: { bus: ViewerBus }) {
           cx={C}
           cy={C}
           r={R + 14}
-          className="fill-white/55 stroke-neutral-300/70 dark:fill-neutral-900/55 dark:stroke-neutral-600/70"
+          className="fill-white/10 stroke-white/25"
         />
         {GIZMO_AXES.map((axis, i) => (
           <line

@@ -5,23 +5,42 @@ import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import { applyExtras } from './extras.mjs';
 import { parseTa2Csv } from './texts.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/**
+ * Body the Node steps work on: `--body female` (or ASSET_BODY=female), default male. The female body has its own
+ * full export (pipeline/blender/female.py), processed files and output folder; ids and texts are shared.
+ */
+export const BODY = (() => {
+  const i = process.argv.indexOf('--body');
+  const body = (i >= 0 ? process.argv[i + 1] : process.env.ASSET_BODY) || 'male';
+  if (body !== 'male' && body !== 'female') throw new Error(`Unknown body: ${body}`);
+  return body;
+})();
+/** Folder of the female body inside public/models. */
+export const FEMALE_DIR = 'female';
+const EXPORT = join(ROOT, 'data', 'export');
+const BODY_EXPORT = BODY === 'female' ? join(EXPORT, 'female') : EXPORT;
+
 export const PATHS = {
   config: join(ROOT, 'pipeline', 'config', 'systems.json'),
   nc: join(ROOT, 'pipeline', 'config', 'non-commercial.json'),
   overrides: join(ROOT, 'pipeline', 'config', 'overrides.json'),
   definitionReviews: join(ROOT, 'pipeline', 'config', 'definition-reviews.json'),
-  exportDir: join(ROOT, 'data', 'export'),
-  scene: join(ROOT, 'data', 'export', 'scene.json'),
+  exportDir: BODY_EXPORT,
+  scene: join(BODY_EXPORT, 'scene.json'),
   texts: join(ROOT, 'data', 'export', 'texts.json'),
-  raw: join(ROOT, 'data', 'export', 'raw'),
-  processed: join(ROOT, 'data', 'export', 'processed'),
+  raw: join(BODY_EXPORT, 'raw'),
+  processed: join(BODY_EXPORT, 'processed'),
+  /** Structures added to the Z-Anatomy export (pipeline/blender/extras.py); the female export contains them. */
+  extras: BODY === 'female' ? null : join(EXPORT, 'extras'),
   ta2: join(ROOT, 'data', 'raw', 'ta2', 'TA2.csv'),
   upstreamReadme: join(ROOT, 'data', 'inventory', 'upstream', 'Readme.md'),
   inventoryDir: join(ROOT, 'data', 'inventory'),
-  models: join(ROOT, 'public', 'models'),
+  models: BODY === 'female' ? join(ROOT, 'public', 'models', FEMALE_DIR) : join(ROOT, 'public', 'models'),
   attribution: join(ROOT, 'ATTRIBUTION.md'),
 };
 
@@ -55,7 +74,12 @@ export function loadExport() {
   if (!existsSync(PATHS.scene) || !existsSync(PATHS.texts)) {
     throw new Error(`Missing ${PATHS.scene} — run \`npm run assets:export\` first.`);
   }
-  return { scene: readJson(PATHS.scene), texts: readJson(PATHS.texts) };
+  const scene = readJson(PATHS.scene);
+  const texts = readJson(PATHS.texts);
+  const extras = PATHS.extras && join(PATHS.extras, 'extras.json');
+  if (extras && !existsSync(extras))
+    throw new Error(`Missing ${extras} — run \`npm run assets:extras\` first.`);
+  return applyExtras(scene, texts, extras ? readJson(extras) : { records: [], replaces: [] });
 }
 
 /** TA2 rows, or null when data/raw/ta2/TA2.csv is not present (TA2 is optional). */

@@ -49,6 +49,15 @@ export const de: Messages = {
     origin: 'Ursprung',
     insertion: 'Ansatz',
   },
+  body: {
+    label: 'Weiblicher Körper',
+    male: 'Mann',
+    female: 'Frau',
+    toMale: 'Männlichen Körper zeigen',
+    toFemale: 'Weiblichen Körper zeigen',
+    quiz: 'Beende das Quiz, um den Körper zu wechseln',
+    error: 'Der andere Körper konnte nicht geladen werden.',
+  },
   sidebar: {
     label: 'Seitenleiste',
     layers: 'Ebenen',

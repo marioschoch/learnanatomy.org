@@ -9,7 +9,9 @@ import type {
   AtlasDataSource,
   AtlasState,
   AtlasStore,
+  BodyId,
   BySystem,
+  CameraPose,
   ClipPlaneState,
   LayerState,
   Manifest,
@@ -67,6 +69,8 @@ const idleLoad = (): SystemLoadState => ({ meta: 'idle', geometry: 'idle', progr
 export function initialState(): AtlasState {
   return {
     dataSource: null,
+    body: 'male',
+    bodyLoading: null,
     dataStatus: 'idle',
     dataError: null,
     manifest: null,
@@ -109,19 +113,34 @@ export function initialState(): AtlasState {
   };
 }
 
+/** Height of the body, for carrying a camera pose over to the other one. */
+export function bodyHeight(manifest: Manifest | null): number {
+  const b = manifest?.bodyBounds;
+  return b ? Math.max(0.1, b.max[1] - b.min[1]) : 1;
+}
+
+/** The same view of a body that is `k` times as large (both stand on the origin). */
+export function scalePose(pose: CameraPose, k: number): CameraPose {
+  const s = (v: CameraPose['position']): CameraPose['position'] => [v[0] * k, v[1] * k, v[2] * k];
+  return { ...pose, position: s(pose.position), target: s(pose.target) };
+}
+
 // In-flight promises / pending viewer commands live outside the reactive state.
 const metaInFlight = new Map<SystemId, Promise<void>>();
 const defsInFlight = new Map<SystemId, Promise<void>>();
 const pendingViewer = new Map<number, (r: ViewerCommandResult) => void>();
 let viewerSeq = 0;
+let sourceFor: ((body: BodyId) => AtlasDataSource) | null = null;
+let bodySeq = 0;
 
 export const useAtlasStore = create<AtlasStore>()(
   subscribeWithSelector((set, get) => ({
     ...initialState(),
 
     // ------------------------------------------------------------------ data
-    async init(dataSource: AtlasDataSource) {
-      set({ dataSource, dataStatus: 'loading', dataError: null });
+    async init(dataSource: AtlasDataSource, bodies) {
+      sourceFor = bodies?.sourceFor ?? null;
+      set({ dataSource, body: bodies?.body ?? 'male', dataStatus: 'loading', dataError: null });
       try {
         const manifest = await dataSource.loadManifest();
         const index = await dataSource.loadSearchIndex(manifest);
@@ -143,6 +162,69 @@ export const useAtlasStore = create<AtlasStore>()(
       }
     },
 
+    async setBody(body) {
+      const seq = ++bodySeq; // the latest call wins
+      if (body === get().body || !sourceFor || get().dataStatus !== 'loaded') {
+        set({ bodyLoading: null });
+        return body === get().body;
+      }
+      set({ bodyLoading: body });
+      try {
+        const dataSource = sourceFor(body);
+        const manifest = await dataSource.loadManifest();
+        const index = await dataSource.loadSearchIndex(manifest);
+        if (seq !== bodySeq) return false;
+        metaInFlight.clear();
+        defsInFlight.clear();
+        set((s) => {
+          const known = new Set(index.entries.map((e) => e.id));
+          const keep = (id: string) => known.has(id);
+          const oldDefaults = defaultHiddenIds(s.manifest);
+          const hiddenIds = defaultHiddenIds(manifest);
+          for (const id of Object.keys(oldDefaults)) if (!s.hiddenIds[id]) delete hiddenIds[id];
+          for (const id of Object.keys(s.hiddenIds)) if (!oldDefaults[id] && keep(id)) hiddenIds[id] = true;
+          const layers = defaultLayers(manifest);
+          for (const id of Object.keys(layers)) if (s.layers[id]) layers[id] = s.layers[id];
+          const isolated = s.isolate.ids.filter(keep);
+          const before = s.isolate.cameraBefore;
+          return {
+            body,
+            bodyLoading: null,
+            dataSource,
+            manifest,
+            searchIndex: index.entries,
+            structures: {},
+            groups: {},
+            landmarks: {},
+            childrenOf: {},
+            structureIdsBySystem: {},
+            systemLoad: Object.fromEntries(manifest.systems.map((sys) => [sys.id, idleLoad()])),
+            definitions: {},
+            definitionsStatus: {},
+            layers,
+            hiddenIds,
+            hoveredId: null,
+            highlights: {},
+            selectedId: s.selectedId && keep(s.selectedId) ? s.selectedId : null,
+            pinnedIds: s.pinnedIds.filter(keep),
+            isolate: isolated.length
+              ? {
+                  mode: s.isolate.mode,
+                  ids: isolated,
+                  cameraBefore: before && scalePose(before, bodyHeight(manifest) / bodyHeight(s.manifest)),
+                }
+              : { mode: 'none', ids: [], cameraBefore: null },
+          };
+        });
+        await loadVisibleMeta();
+        return true;
+      } catch (e) {
+        console.error(`[atlas] loading the ${body} body failed:`, e);
+        if (seq === bodySeq) set({ bodyLoading: null });
+        return false;
+      }
+    },
+
     ensureSystemMeta(systemId) {
       const { manifest, dataSource, systemLoad } = get();
       const sys = manifest?.systems.find((s) => s.id === systemId);
@@ -151,6 +233,8 @@ export const useAtlasStore = create<AtlasStore>()(
       const inflight = metaInFlight.get(systemId);
       if (inflight) return inflight;
 
+      // After a switch to the other body, late answers for the old one must not get in.
+      const stale = () => get().dataSource !== dataSource;
       const patchLoad = (patch: Partial<SystemLoadState>) =>
         set((s) => ({
           systemLoad: {
@@ -163,6 +247,7 @@ export const useAtlasStore = create<AtlasStore>()(
       const p = dataSource
         .loadStructures(sys)
         .then((file) => {
+          if (stale()) return;
           set((s) => {
             const structures = { ...s.structures };
             const groups = { ...s.groups };
@@ -194,9 +279,11 @@ export const useAtlasStore = create<AtlasStore>()(
           patchLoad({ meta: 'loaded' });
         })
         .catch((e: unknown) => {
-          patchLoad({ meta: 'error', error: e instanceof Error ? e.message : String(e) });
+          if (!stale()) patchLoad({ meta: 'error', error: e instanceof Error ? e.message : String(e) });
         })
-        .finally(() => metaInFlight.delete(systemId));
+        .finally(() => {
+          if (metaInFlight.get(systemId) === p) metaInFlight.delete(systemId);
+        });
       metaInFlight.set(systemId, p);
       return p;
     },
@@ -221,6 +308,7 @@ export const useAtlasStore = create<AtlasStore>()(
       const p = dataSource
         .loadDefinitions(sys)
         .then((file) => {
+          if (get().dataSource !== dataSource) return;
           set((s) => {
             const definitions = { ...s.definitions };
             for (const [key, def] of Object.entries(file.definitions))
@@ -229,9 +317,12 @@ export const useAtlasStore = create<AtlasStore>()(
           });
         })
         .catch(() => {
+          if (get().dataSource !== dataSource) return;
           set((s) => ({ definitionsStatus: { ...s.definitionsStatus, [systemId]: 'error' } }));
         })
-        .finally(() => defsInFlight.delete(systemId));
+        .finally(() => {
+          if (defsInFlight.get(systemId) === p) defsInFlight.delete(systemId);
+        });
       defsInFlight.set(systemId, p);
       return p;
     },
@@ -507,27 +598,32 @@ export const useAtlasStore = create<AtlasStore>()(
       }
       set(patch);
 
-      const st = get();
-      const systems = new Set<SystemId>();
-      for (const [id, l] of Object.entries(st.layers)) if (l.visible) systems.add(id);
-      const ids = [st.selectedId, ...st.isolate.ids, ...st.pinnedIds, ...Object.keys(st.hiddenIds)].filter(
-        (x): x is string => Boolean(x),
-      );
-      for (const id of ids) {
-        const sys = systemOfNode(st, id);
-        if (sys) systems.add(sys);
-      }
-      await Promise.all([...systems].map((id) => get().ensureSystemMeta(id)));
+      await loadVisibleMeta();
       // Queued, not awaited: the viewer may mount later (or never, e.g. in tests); the queue holds the pose until then.
       if (u.camera) void get().requestViewer({ type: 'setCameraPose', pose: u.camera, animate: false });
     },
   })),
 );
 
+/** Metadata of every system that is on screen or that a selected, isolated, pinned or hidden node belongs to. */
+async function loadVisibleMeta(): Promise<void> {
+  const st = useAtlasStore.getState();
+  const systems = new Set<SystemId>();
+  for (const [id, l] of Object.entries(st.layers)) if (l.visible) systems.add(id);
+  const ids = [st.selectedId, ...st.isolate.ids, ...st.pinnedIds, ...Object.keys(st.hiddenIds)];
+  for (const id of ids) {
+    const sys = id ? systemOfNode(st, id) : null;
+    if (sys) systems.add(sys);
+  }
+  await Promise.all([...systems].map((id) => st.ensureSystemMeta(id)));
+}
+
 /** Reset to the initial state (tests only). Keeps the action functions. */
 export function resetAtlasStore(): void {
   metaInFlight.clear();
   defsInFlight.clear();
   pendingViewer.clear();
+  sourceFor = null;
+  bodySeq++;
   useAtlasStore.setState(initialState());
 }

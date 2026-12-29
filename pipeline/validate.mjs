@@ -12,6 +12,7 @@ import { gzipSync } from 'node:zlib';
 import { det3, nodeStats, windingAgreement } from './lib/geometry.mjs';
 import { definitionHash } from './lib/reviews.mjs';
 import {
+  FEMALE_DIR,
   fmtBytes,
   fmtInt,
   getIO,
@@ -109,7 +110,8 @@ export async function validate({ systems: requested, dir = PATHS.models } = {}) 
   const checked = manifest.systems.filter((s) => systems.includes(s.id));
 
   // ---------------------------------------------------------------- files and sizes
-  const files = listFiles(dir);
+  // the female body inside the male one's folder is validated on its own (--body female)
+  const files = listFiles(dir).filter((f) => !relative(dir, f).startsWith(`${FEMALE_DIR}/`));
   let totalBytes = 0;
   for (const f of files) {
     const size = statSync(f).size;

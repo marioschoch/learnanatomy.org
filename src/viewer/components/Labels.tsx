@@ -175,13 +175,10 @@ const LabelNode = memo(function LabelNode({
               y1="0"
               x2="0"
               y2="0"
-              className={item.selected ? 'stroke-sky-500' : 'stroke-neutral-500 dark:stroke-neutral-300'}
+              className={item.selected ? 'stroke-sky-400' : 'stroke-neutral-300'}
               strokeWidth="1.25"
             />
-            <circle
-              r="2.5"
-              className={item.selected ? 'fill-sky-500' : 'fill-neutral-500 dark:fill-neutral-300'}
-            />
+            <circle r="2.5" className={item.selected ? 'fill-sky-400' : 'fill-neutral-300'} />
           </svg>
           <button
             ref={box}

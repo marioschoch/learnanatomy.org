@@ -1,5 +1,5 @@
 /**
- * Desktop (≥ 1024 px) and tablet (640–1023 px) layout: top bar (brand, search, settings, support link), left
+ * Desktop (≥ 1024 px) and tablet (640–1023 px) layout: top bar (brand, male / female, search, settings, support link), left
  * sidebar (Layers / Structures), right info or quiz panel, bottom toolbar. Panels float over the 3D view; the
  * wrapper is pointer-events-none so the canvas stays interactive between them. On tablets the sidebar is
  * collapsed by default and the settings live in a menu.
@@ -17,6 +17,7 @@ import { MoreMenu, NameLangToggle, ThemeMenu, UiLangToggle } from '../panels/Set
 import { Toolbar } from '../panels/Toolbar';
 import { SearchBox } from '../search/SearchBox';
 import { useUiStore } from '../uiStore';
+import { BodySwitch } from './BodySwitch';
 import { Brand } from './Brand';
 import { Sidebar } from './Sidebar';
 import { SupportLink } from './SupportLink';
@@ -50,6 +51,7 @@ export function WideLayout({ tablet }: { tablet: boolean }) {
           />
           <Brand compact={tablet} />
         </div>
+        <BodySwitch compact={tablet} />
         <div className="flex min-w-0 flex-1 justify-center">
           {quizMode ? null : <SearchBox className="w-full max-w-xl" />}
         </div>

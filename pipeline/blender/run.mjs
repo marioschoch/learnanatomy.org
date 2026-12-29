@@ -5,6 +5,7 @@
 //   node pipeline/blender/run.mjs export      -> pipeline/blender/export.py   --out data/export/
 //   node pipeline/blender/run.mjs export -- --systems skeletal   (extra args are passed to the script;
 //                                                                 ASSET_SYSTEMS=skeletal does the same)
+//   node pipeline/blender/run.mjs extras | female   (added structures; female body)
 //   node pipeline/blender/run.mjs script <file.py> [args…]       (development: any read-only probe script,
 //                                                                 --out data/export/probe/)
 //
@@ -22,6 +23,9 @@ const RAW = join(root, 'data', 'raw');
 const TASKS = {
   inventory: { script: 'pipeline/blender/inventory.py', out: 'data/inventory' },
   export: { script: 'pipeline/blender/export.py', out: 'data/export' },
+  // read data/export only, not the .blend
+  extras: { script: 'pipeline/blender/extras.py', noBlend: true },
+  female: { script: 'pipeline/blender/female.py', noBlend: true },
 };
 
 function loadEnv() {
@@ -107,6 +111,13 @@ if (!task) {
 }
 loadEnv();
 const blender = findBlender();
+if (task.noBlend) {
+  const script = resolve(root, task.script);
+  const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', script, '--', ...extra], {
+    stdio: 'inherit',
+  });
+  process.exit(r.status ?? 1);
+}
 const blend = findBlend();
 const out = join(root, task.out);
 mkdirSync(out, { recursive: true });

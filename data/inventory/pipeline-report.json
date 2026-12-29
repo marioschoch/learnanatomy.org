@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-30T06:41:54.473Z",
+  "generatedAt": "2026-12-29T20:06:00.962Z",
   "systems": [
     "skeletal",
     "insertions",
@@ -11,7 +11,7 @@
     "muscular",
     "regions"
   ],
-  "appDataVersion": "72ea647f895b0185",
+  "appDataVersion": "681717386adb769f",
   "report": {
     "collisions": [
       {
@@ -391,9 +391,9 @@
     "ta2": {
       "nervous": {
         "structure": {
-          "match": 529,
+          "match": 583,
           "ambiguous": 0,
-          "none": 53,
+          "none": 61,
           "latinFilled": 2
         },
         "group": {
@@ -411,9 +411,9 @@
       },
       "muscular": {
         "structure": {
-          "match": 667,
+          "match": 681,
           "ambiguous": 0,
-          "none": 16,
+          "none": 24,
           "latinFilled": 6
         },
         "group": {
@@ -433,7 +433,7 @@
       },
       "visceral": {
         "structure": {
-          "match": 119,
+          "match": 136,
           "ambiguous": 0,
           "none": 0,
           "latinFilled": 0
@@ -453,9 +453,9 @@
       },
       "lymphoid": {
         "structure": {
-          "match": 161,
+          "match": 167,
           "ambiguous": 0,
-          "none": 2,
+          "none": 3,
           "latinFilled": 0
         },
         "group": {
@@ -473,7 +473,7 @@
       },
       "cardiovascular": {
         "structure": {
-          "match": 644,
+          "match": 650,
           "ambiguous": 0,
           "none": 31,
           "latinFilled": 0
@@ -487,7 +487,7 @@
       },
       "joints": {
         "structure": {
-          "match": 411,
+          "match": 417,
           "ambiguous": 0,
           "none": 2,
           "latinFilled": 0
@@ -521,7 +521,7 @@
       },
       "skeletal": {
         "structure": {
-          "match": 277,
+          "match": 279,
           "ambiguous": 0,
           "none": 0,
           "latinFilled": 0
@@ -1886,6 +1886,181 @@
       {
         "name": "Zygomatic region",
         "source": "Z-Anatomy",
+        "url": null
+      },
+      {
+        "name": "Right hepatic duct",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Left hepatic duct",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Mesentery",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Lips",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Vocal ligament",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Conus elasticus",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Cuneiform cartilage",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Levator veli palatini muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Salpingopharyngeus muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Puborectalis muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Substantia nigra",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Mammillothalamic tract",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Marginal mandibular branch of facial nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Cervical branch of facial nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Superior root of ansa cervicalis",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Inferior root of ansa cervicalis",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Recurrent laryngeal nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Caecum",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Pharyngeal tonsil",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Lingual tonsil",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Coeliac ganglion",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Greater splanchnic nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Lesser splanchnic nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Trigeminal ganglion",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Inferior gluteal nerve",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "External acoustic meatus",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Ischiocavernosus muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Bulbospongiosus muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Superficial transverse perineal muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Deep transverse perineal muscle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Bulbo-urethral gland",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Sinu-atrial node",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Atrioventricular bundle",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Left bundle branch",
+        "source": "learnanatomy.org",
+        "url": null
+      },
+      {
+        "name": "Right bundle branch",
+        "source": "learnanatomy.org",
         "url": null
       },
       {
@@ -4397,9 +4572,6 @@
         "name": "Ampulla of vas deferens"
       },
       {
-        "name": "Anal canal"
-      },
-      {
         "name": "Anal columns"
       },
       {
@@ -4634,9 +4806,6 @@
         "name": "Ascending palatine artery"
       },
       {
-        "name": "Atrioventricular node"
-      },
-      {
         "name": "Atrioventricular septum"
       },
       {
@@ -4650,9 +4819,6 @@
       },
       {
         "name": "Auricular branch of posterior auricular artery"
-      },
-      {
-        "name": "Auriculotemporal nerve"
       },
       {
         "name": "Autonomic ganglion"
@@ -4871,15 +5037,6 @@
         "name": "Chondroglossus"
       },
       {
-        "name": "Choroid"
-      },
-      {
-        "name": "Ciliary body"
-      },
-      {
-        "name": "Ciliary ganglion"
-      },
-      {
         "name": "Ciliary muscle"
       },
       {
@@ -4899,9 +5056,6 @@
       },
       {
         "name": "Cistern of lateral cerebral fossa"
-      },
-      {
-        "name": "Cisterna chyli"
       },
       {
         "name": "Claustrum"
@@ -4953,9 +5107,6 @@
       },
       {
         "name": "Common carotid plexus"
-      },
-      {
-        "name": "Common hepatic duct"
       },
       {
         "name": "Common iliac lymph nodes"
@@ -5097,9 +5248,6 @@
       },
       {
         "name": "Cylindrical joint"
-      },
-      {
-        "name": "Cystic duct"
       },
       {
         "name": "Cystic vein"
@@ -5360,9 +5508,6 @@
         "name": "Facial nerve"
       },
       {
-        "name": "Falciform ligament"
-      },
-      {
         "name": "Fallopian tube"
       },
       {
@@ -5529,12 +5674,6 @@
         "name": "Granular foveolae"
       },
       {
-        "name": "Great auricular nerve"
-      },
-      {
-        "name": "Greater occipital nerve"
-      },
-      {
         "name": "Greater palatine canal"
       },
       {
@@ -5696,9 +5835,6 @@
         "name": "Ileocecal fold"
       },
       {
-        "name": "Ileum"
-      },
-      {
         "name": "Iliofemoral ligament"
       },
       {
@@ -5840,9 +5976,6 @@
         "name": "Infratemporal crest"
       },
       {
-        "name": "Infratrochlear nerve"
-      },
-      {
         "name": "Inguinal triangle"
       },
       {
@@ -5901,9 +6034,6 @@
       },
       {
         "name": "Internal axis of eyeball"
-      },
-      {
-        "name": "Internal capsule"
       },
       {
         "name": "Internal carotid plexus"
@@ -6170,9 +6300,6 @@
         "name": "Lenticulostriate arteries"
       },
       {
-        "name": "Lesser occipital nerve"
-      },
-      {
         "name": "Lesser palatine arteries"
       },
       {
@@ -6252,9 +6379,6 @@
       },
       {
         "name": "Long bone"
-      },
-      {
-        "name": "Long ciliary nerves"
       },
       {
         "name": "Longitudinal planes"
@@ -6343,9 +6467,6 @@
       },
       {
         "name": "Masseteric artery"
-      },
-      {
-        "name": "Masseteric nerve"
       },
       {
         "name": "Mastoid antrum"
@@ -6579,13 +6700,7 @@
         "name": "Nasal septum"
       },
       {
-        "name": "Nasociliary nerve"
-      },
-      {
         "name": "Nasolacrimal canal"
-      },
-      {
-        "name": "Nasopalatine nerve"
       },
       {
         "name": "Navicular fossa of male urethra"
@@ -6734,9 +6849,6 @@
       },
       {
         "name": "Olfactory system"
-      },
-      {
-        "name": "Olfactory tract"
       },
       {
         "name": "Olfactory trigone"
@@ -6986,9 +7098,6 @@
         "name": "Pericardial sinus"
       },
       {
-        "name": "Pericardium"
-      },
-      {
         "name": "Perichondrium"
       },
       {
@@ -7059,9 +7168,6 @@
       },
       {
         "name": "Pharyngobasilar fascia"
-      },
-      {
-        "name": "Phrenic nerve"
       },
       {
         "name": "Phrenicocolic ligament"
@@ -7316,9 +7422,6 @@
         "name": "Rectovesical pouch"
       },
       {
-        "name": "Rectum"
-      },
-      {
         "name": "Rectus capitis posterior major muscle"
       },
       {
@@ -7403,9 +7506,6 @@
         "name": "Right gastric vein"
       },
       {
-        "name": "Right lymphatic duct"
-      },
-      {
         "name": "Right superior intercostal veins"
       },
       {
@@ -7428,9 +7528,6 @@
       },
       {
         "name": "Rotator cuff muscle"
-      },
-      {
-        "name": "Round ligament of liver"
       },
       {
         "name": "Round ligament of uterus"
@@ -7476,9 +7573,6 @@
       },
       {
         "name": "Scrotal septum"
-      },
-      {
-        "name": "Scrotum"
       },
       {
         "name": "Sebaceous gland"
@@ -7538,9 +7632,6 @@
         "name": "Short bone"
       },
       {
-        "name": "Short ciliary nerves"
-      },
-      {
         "name": "Short gastric veins"
       },
       {
@@ -7575,9 +7666,6 @@
       },
       {
         "name": "Solitary nucleus"
-      },
-      {
-        "name": "Spermatic cord"
       },
       {
         "name": "Spermatic plexus"
@@ -7656,9 +7744,6 @@
       },
       {
         "name": "Spongy urethra"
-      },
-      {
-        "name": "Stapedius muscle"
       },
       {
         "name": "Sternal line"
@@ -7749,9 +7834,6 @@
       },
       {
         "name": "Subthalamic fasciculus"
-      },
-      {
-        "name": "Subthalamic nucleus"
       },
       {
         "name": "Subthalamus"
@@ -7851,9 +7933,6 @@
       },
       {
         "name": "Suprachiasmatic nucleus"
-      },
-      {
-        "name": "Supraclavicular nerves"
       },
       {
         "name": "Supramastoid crest"
@@ -7973,12 +8052,6 @@
         "name": "Tendon sheath of superior oblique muscle"
       },
       {
-        "name": "Tensor tympani muscle"
-      },
-      {
-        "name": "Tensor veli palatini muscle"
-      },
-      {
         "name": "Tentorium cereballi"
       },
       {
@@ -8022,9 +8095,6 @@
       },
       {
         "name": "Thoracic aortic plexus"
-      },
-      {
-        "name": "Thoracic duct"
       },
       {
         "name": "Thoracic ganglia"
@@ -8128,9 +8198,6 @@
       },
       {
         "name": "Tubal branch of uterine artery"
-      },
-      {
-        "name": "Tubal tonsil"
       },
       {
         "name": "Tuber cinereum"
@@ -8344,9 +8411,6 @@
         "name": "Vocal cords"
       },
       {
-        "name": "Vocalis muscle"
-      },
-      {
         "name": "Vomeronasal organ"
       },
       {
@@ -8514,30 +8578,36 @@
     "colorMethods": {
       "nervous": {
         "node": 282,
-        "node-any-bsdf": 300
+        "node-any-bsdf": 300,
+        "extras": 62
       },
       "muscular": {
         "node-any-bsdf": 462,
-        "node": 221
+        "node": 221,
+        "extras": 22
       },
       "insertions": {
         "node-any-bsdf": 705
       },
       "visceral": {
-        "node": 72,
+        "node": 68,
         "node-any-bsdf": 46,
-        "none": 1
+        "none": 1,
+        "extras": 21
       },
       "lymphoid": {
         "node-any-bsdf": 161,
-        "node": 2
+        "node": 2,
+        "extras": 7
       },
       "cardiovascular": {
         "node": 667,
-        "node-any-bsdf": 8
+        "node-any-bsdf": 8,
+        "extras": 6
       },
       "joints": {
-        "node": 413
+        "node": 413,
+        "extras": 6
       },
       "regions": {
         "node": 256
@@ -8545,7 +8615,8 @@
       "skeletal": {
         "none": 6,
         "node": 59,
-        "node-any-bsdf": 212
+        "node-any-bsdf": 212,
+        "extras": 2
       }
     },
     "otherTexts": [
@@ -8639,6 +8710,16 @@
         "id": "septal-papillary-muscle-of-right-ventricle",
         "side": "right",
         "x": 0.0222
+      },
+      {
+        "id": "left-hepatic-duct",
+        "side": "left",
+        "x": -0.0132
+      },
+      {
+        "id": "right-bundle-branch",
+        "side": "right",
+        "x": 0.0396
       }
     ],
     "definitionReviews": {

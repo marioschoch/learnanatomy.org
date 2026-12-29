@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { cloneDocument, dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { nodeStats, roundVec, simplifyPrimitiveAbsolute } from './lib/geometry.mjs';
 import {
+  BODY,
   fmtBytes,
   fmtInt,
   getIO,
@@ -23,9 +24,11 @@ import {
   MeshoptSimplifier,
   parseSystemsArg,
   PATHS,
+  readJson,
   writeFileAtomic,
   writeJsonAtomic,
 } from './lib/io.mjs';
+import { mergeExtras } from './lib/extras.mjs';
 import { buildModel } from './lib/model.mjs';
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024; // mirrors src/contract/constants.ts
@@ -69,7 +72,8 @@ function log(msg) {
 
 // glTF asset.copyright, so a downloaded GLB names its source and licence.
 const ASSET_COPYRIGHT =
-  'Derived from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D (CC BY-SA 2.1 JP); some structures are CC BY-NC(-SA) 4.0. ' +
+  'Derived from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D (CC BY-SA 2.1 JP); some structures are CC BY-NC(-SA) 4.0' +
+  (BODY === 'female' ? '; female organs from the Human Reference Atlas (CC BY 4.0). ' : '. ') +
   'Full attribution: ATTRIBUTION.md / licenses/ATTRIBUTION.txt of learnanatomy.org.';
 
 async function encode(io, doc, settings) {
@@ -90,6 +94,9 @@ export async function processSystem(io, model, systemId, settings = settingsFor(
   const rawPath = join(PATHS.raw, `${systemId}.glb`);
   const doc = await io.read(rawPath);
   doc.setLogger({ debug() {}, info() {}, warn: (m) => log(`warn: ${m}`), error: (m) => log(`error: ${m}`) });
+  const extrasPath = PATHS.extras && join(PATHS.extras, `${systemId}.glb`);
+  if (extrasPath && existsSync(extrasPath))
+    await mergeExtras(doc, await io.read(extrasPath), readJson(join(PATHS.extras, 'extras.json')).replaces);
   const root = doc.getRoot();
   const byName = model.structByName;
 

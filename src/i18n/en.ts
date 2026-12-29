@@ -48,6 +48,15 @@ export const en = {
     origin: 'origin',
     insertion: 'insertion',
   },
+  body: {
+    label: 'Female body',
+    male: 'Male',
+    female: 'Female',
+    toMale: 'Show the male body',
+    toFemale: 'Show the female body',
+    quiz: 'Finish the quiz to change the body',
+    error: 'The other body could not be loaded.',
+  },
   sidebar: {
     label: 'Side panel',
     layers: 'Layers',

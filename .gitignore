@@ -29,3 +29,4 @@ public/thumbs/
 .wrangler/
 .claude/settings.local.json
 .e2e/
+__pycache__/

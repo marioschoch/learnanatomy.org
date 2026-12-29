@@ -21,6 +21,7 @@ import { ClippingControls, ExplodeControl, ViewsMenu } from '../panels/Toolbar';
 import { SearchBox } from '../search/SearchBox';
 import { StructureTree } from '../tree/StructureTree';
 import { useUiStore, type PhoneSheet } from '../uiStore';
+import { BodySwitch } from './BodySwitch';
 import { Brand } from './Brand';
 import { Sheet } from './Sheet';
 
@@ -97,7 +98,12 @@ export function PhoneLayout() {
             <MoreMenu />
           </div>
         </div>
-        {quizMode ? null : <SearchBox />}
+        {quizMode ? null : (
+          <div className="flex items-start gap-2">
+            <BodySwitch compact />
+            <SearchBox className="min-w-0 flex-1" />
+          </div>
+        )}
       </header>
 
       <div

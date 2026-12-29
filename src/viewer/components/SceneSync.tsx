@@ -8,7 +8,7 @@
  */
 import { useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { AtlasState } from '@/contract';
+import type { AtlasState, BodyId } from '@/contract';
 import { buildVisibilityContext, systemsNeedingGeometry, useAtlasStore } from '@/state';
 import type { AtlasScene } from '../core/AtlasScene';
 import { clipPlaneSpecs } from '../core/clipping';
@@ -35,7 +35,7 @@ const tintsChanged = (a: AtlasState, b: AtlasState) =>
   a.structures !== b.structures ||
   a.childrenOf !== b.childrenOf;
 
-export function SceneSync({ scene }: { scene: AtlasScene }) {
+export function SceneSync({ scene, body }: { scene: AtlasScene; body: BodyId }) {
   const invalidate = useThree((s) => s.invalidate);
   const threeScene = useThree((s) => s.scene);
 
@@ -81,7 +81,8 @@ export function SceneSync({ scene }: { scene: AtlasScene }) {
 
     let prev: AtlasState | null = null;
     const apply = (st: AtlasState) => {
-      if (scene.isDisposed) return;
+      // The scene belongs to one body; after a switch the store describes the other one.
+      if (scene.isDisposed || st.body !== body) return;
       let dirty = false;
       if (!prev || visibilityChanged(st, prev)) {
         scene.applyVisibility(buildVisibilityContext(st), st.structures);
@@ -113,7 +114,7 @@ export function SceneSync({ scene }: { scene: AtlasScene }) {
       // Geometry is owned by this scene; report it as unloaded so a remounted viewer loads it again.
       for (const id of loader.systems) useAtlasStore.getState().setGeometryStatus(id, 'idle', 0);
     };
-  }, [scene, invalidate]);
+  }, [scene, body, invalidate]);
 
   // Explode animation: keep rendering while instances move.
   useFrame((_, dt) => {

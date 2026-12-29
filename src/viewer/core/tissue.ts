@@ -204,6 +204,7 @@ const CARTILAGE_TISSUE = '#c6cbca';
 const LIGAMENT = '#ddd3c0';
 const FASCIA = '#cfc8bd';
 const TOOTH = '#ece5d6';
+const SKIN = '#d09f88';
 export const PALETTE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   muscular: {
     '#e76e57': '#9c453a', // muscle
@@ -215,12 +216,20 @@ export const PALETTE: Readonly<Record<string, Readonly<Record<string, string>>>>
     '#d9cec7': CARTILAGE_TISSUE,
   },
   skeletal: { '#e7c397': BONE_COLOR, '#d9cec7': CARTILAGE_TISSUE, '#e2ccc6': TOOTH, '#d4ccb6': TOOTH },
+  // One skin tone: the source paints the ears and the skin of the toes in a second one.
+  regions: {
+    '#dd9788': SKIN,
+    '#ca9679': SKIN,
+    '#e7fffc': '#d4a792', // skin around the nails
+    '#c08a74': '#b67866', // areola
+    '#b27464': '#a5645a', // nipple
+  },
   joints: { '#e7fffc': LIGAMENT, '#d9cec7': CARTILAGE_TISSUE, '#c5b5e7': '#cbc7c6', '#d3ac59': '#d9b765' },
   cardiovascular: {
-    '#e56f6f': '#b8322c', // arteries
-    '#7873e5': '#46639f', // veins
-    '#a783e5': '#6a68a8', // pulmonary arteries
-    '#e58597': '#c4525a', // pulmonary veins
+    '#e56f6f': '#cf3f37', // arteries
+    '#7873e5': '#5b80c8', // veins
+    '#a783e5': '#7d7ac6', // pulmonary arteries
+    '#e58597': '#d4606a', // pulmonary veins
     '#e76e57': '#9c3b31', // heart muscle
     '#d9cec7': LIGAMENT, // valves
     '#e7fffc': LIGAMENT,
@@ -291,9 +300,11 @@ export function structureColor(st: Pick<Structure, 'color' | 'system' | 'names' 
 }
 
 /** Which surface shader a chunk gets (materials.ts): by system, once its geometry carries `tissue`. */
-export type SurfaceKind = 'plain' | 'tissue' | 'bone' | 'muscle';
+/** 'skin' is 'plain' that also shows its inner side (materials.ts). */
+export type SurfaceKind = 'plain' | 'skin' | 'tissue' | 'bone' | 'muscle';
 
 export function surfaceKind(system: string, hasTissue: boolean): SurfaceKind {
+  if (system === 'regions') return 'skin';
   if (!hasTissue) return 'plain';
   const l = look();
   if (system === 'skeletal' && (l.occlusion || l.bone)) return 'bone';

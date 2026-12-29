@@ -90,7 +90,7 @@ const OCCLUSION_OF: Partial<Record<SurfaceKind, readonly [number, number, number
 
 function featuresOf(kind: SurfaceKind, l: Look): Features {
   return {
-    tissue: kind !== 'plain',
+    tissue: kind !== 'plain' && kind !== 'skin',
     occlusion: l.occlusion ? (OCCLUSION_OF[kind] ?? null) : null,
     bone: kind === 'bone' && l.bone,
     fibres: kind === 'muscle' && l.fibres && (l.lite ? 'baked' : 'pixel'),
@@ -530,6 +530,7 @@ export class AtlasMaterials {
   private readonly shared = new Map<SurfaceKind, SurfacePair>();
   /** Pairs owned by one chunk (muscle chunks with fibres), freed by `release`. */
   private readonly owned = new Set<SurfacePair>();
+  private readonly alwaysDouble = new Set<Material>();
   private noise: Data3DTexture | null = null;
 
   constructor(private readonly lookOf: () => Look = look) {
@@ -575,6 +576,12 @@ export class AtlasMaterials {
       uniforms,
     );
     transparent.name = `atlas-transparent${suffix}`;
+    // The skin is made of about 200 separate patches with hairline gaps between them. Showing the inner side of the
+    // skin behind a gap instead of the backdrop makes the gaps disappear.
+    if (kind === 'skin') {
+      this.alwaysDouble.add(opaque);
+      opaque.side = DoubleSide;
+    }
     return { opaque, transparent };
   }
 
@@ -629,8 +636,8 @@ export class AtlasMaterials {
   setPlanes(planes: readonly Plane[]): void {
     this.planes.length = 0;
     this.planes.push(...planes);
-    const side = planes.length > 0 ? DoubleSide : FrontSide;
     for (const m of this.all) {
+      const side = planes.length > 0 || this.alwaysDouble.has(m) ? DoubleSide : FrontSide;
       if (m.side !== side) {
         m.side = side;
         m.needsUpdate = true;

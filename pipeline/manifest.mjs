@@ -11,6 +11,8 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  BODY,
+  FEMALE_DIR,
   fmtBytes,
   fmtInt,
   getIO,
@@ -289,6 +291,8 @@ function writeStaging(dir, assembled, systems, processed) {
 function swapInto(staging, target) {
   const old = `${target}.old-${process.pid}`;
   if (existsSync(target)) renameSync(target, old);
+  // the female body lives inside the male one's folder and is built on its own
+  if (existsSync(join(old, FEMALE_DIR))) renameSync(join(old, FEMALE_DIR), join(staging, FEMALE_DIR));
   renameSync(staging, target);
   if (existsSync(old)) rmSync(old, { recursive: true, force: true });
 }
@@ -350,6 +354,25 @@ export function attributionMarkdown({
   } else {
     L.push('- TA2 was not available for this build (no `taId`).');
   }
+  L.push('');
+  L.push('## Additions to Z-Anatomy');
+  L.push('');
+  L.push(
+    '- structures missing in Z-Anatomy were taken from **BodyParts3D** (© The Database Center for Life Science, ' +
+      '[CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/)), the source body of Z-Anatomy, and ' +
+      'fitted to it (`pipeline/config/extras.json`)',
+  );
+  L.push(
+    '- further structures were modelled by learnanatomy.org (`pipeline/blender/extras.py`, `female.py`, CC BY-SA 4.0); ' +
+      'the large and small intestine were divided into their parts',
+  );
+  L.push(
+    '- the female body is the Z-Anatomy body reshaped to female proportions (`pipeline/blender/female.py`); its ' +
+      'reproductive organs and mammary glands come from the **Human Reference Atlas** 3D Reference Object Library ' +
+      '(HuBMAP, from the NLM Visible Human Female, <https://humanatlas.io/3d-reference-library>, ' +
+      '[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), fitted, simplified and recoloured',
+  );
+  L.push('- each structure names its source in the info panel (`attribution`)');
   L.push('');
   L.push('## Modifications');
   L.push('');
@@ -892,6 +915,7 @@ async function main() {
 
   const assembled = assemble(model, systems, processed, config, nc, definitionReviews);
   const staging = join(ROOT, 'public', `.models-staging-${process.pid}`);
+  const isFemale = BODY === 'female';
   rmSync(staging, { recursive: true, force: true });
   // clean up leftovers of interrupted runs
   for (const f of readdirSync(join(ROOT, 'public'))) {
@@ -929,6 +953,8 @@ async function main() {
   log(
     `public/models: ${systems.join(', ')} — ${assembled.published.structures.length} structures, ${assembled.published.groups.length} groups, ${assembled.published.landmarks.length} landmarks, version ${manifest.appDataVersion}`,
   );
+
+  if (isFemale) return; // reports and ATTRIBUTION.md describe both bodies and are written by the male run
 
   // ATTRIBUTION.md
   const ncStructures = assembled.published.structures
